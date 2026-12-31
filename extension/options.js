@@ -1,0 +1,559 @@
+'use strict';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const LISTS = { gestures: '#gestures', text: '#drag-text', link: '#drag-link', image: '#drag-image' };
+
+const { say } = MG;
+
+if (MG.lang === 'en') {
+  document.documentElement.lang = 'en';
+  for (const el of $$('[data-en]')) el.textContent = el.dataset.en;
+  for (const name of ['aria-label', 'alt']) for (const el of $$(`[data-en-${name}]`)) el.setAttribute(name, el.getAttribute(`data-en-${name}`));
+}
+
+const covered = new ResizeObserver(() => {
+  const header = $('header');
+  const height = header.offsetHeight + parseFloat(getComputedStyle(header).top) + ($('#status.bad')?.offsetHeight ?? 0);
+  document.documentElement.style.setProperty('--covered', `${height}px`);
+});
+for (const el of ['header', '#status']) covered.observe($(el));
+
+let settings;
+let stored;
+let timer = 0;
+let saveCount = 0;
+let cursorSource = null;
+const channel = new BroadcastChannel('settings');
+channel.onmessage = () => {
+  unsaved = false;
+  location.reload();
+};
+let unsaved = false;
+addEventListener('pagehide', () => {
+  if (unsaved) chrome.runtime.sendMessage({ type: 'saveSettings', settings });
+});
+
+function markError(el, text) {
+  if (text) {
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-description', text);
+    el.removeAttribute('aria-describedby'); // aria-description is ignored when aria-describedby is present.
+  } else {
+    el.removeAttribute('aria-invalid');
+    el.removeAttribute('aria-description');
+    if (el.id) el.setAttribute('aria-describedby', `${el.id}-note`);
+  }
+}
+
+function status(text, bad = false) {
+  $('#status').textContent = text;
+  $('#status').classList.toggle('bad', bad);
+}
+
+// Setting the same text again would make a live region speak again.
+function tell(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+async function request(msg) {
+  const res = await chrome.runtime.sendMessage(msg);
+  if (!res?.ok) throw new Error(res?.error ?? say('応答がありません', 'No response'));
+  return res.value;
+}
+
+const listOf = (kind) => (kind === 'gestures' ? settings.gestures : settings.drag[kind]);
+
+function clashes(kind, item, dirs = item.dirs) {
+  const entry = (x) => ({ enabled: x.enabled, dirs, sites: x.sites ?? [] });
+  return listOf(kind).filter((x) => x !== item && x.dirs === dirs && MG.duplicateGestures([entry(item), entry(x)]).length);
+}
+
+function markDuplicates() {
+  let first = '';
+  for (const [kind, sel] of Object.entries(LISTS)) {
+    $$(`${sel} tbody tr`).forEach((tr, i) => {
+      const item = listOf(kind)[i];
+      const others = clashes(kind, item);
+      tr.classList.toggle('dup', others.length > 0);
+      $('.dirs', tr).ariaDescription = others.length ? say('同じ方向が重なっています', 'The same direction is used more than once') : null;
+      if (!others.length) return;
+      const actions = [item, ...others].map((x) => actionName(kind, x));
+      first ||= say(
+        `${KINDS[kind]}の「${dirNames(item.dirs)}」(${MG.arrows(item.dirs)})が、${actions.join('')}で重なっています。`,
+        `${KINDS[kind]}: ${actions.join(' and ')} use the same direction, ${dirNames(item.dirs)} (${MG.arrows(item.dirs)}).`,
+      );
+    });
+  }
+  return first;
+}
+
+let undo = null;
+function offerUndo(fn) {
+  undo = fn;
+  $('#undo').hidden = !fn;
+}
+$('#undo').addEventListener('click', () => undo());
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+  if (e.target.matches(':read-write') || $('dialog[open]')) return;
+  // Chrome's own undo would change an unfocused text field without a change event, so the page would not save it.
+  e.preventDefault();
+  if (!e.repeat) undo?.();
+});
+
+function invalid(el, text) {
+  markError(el, text);
+  changed();
+}
+
+async function save(value) {
+  const copy = structuredClone(value);
+  await request({ type: 'saveSettings', settings: copy });
+  stored = copy;
+  channel.postMessage('saved');
+}
+
+// An error on the page stops saving, so put back what was stored before the undone step.
+async function changedBack(before) {
+  changed();
+  if (unsaved) return;
+  try {
+    await save(before);
+  } catch (error) {
+    status(say('保存できませんでした: ', 'Could not save: ') + error.message, true);
+  }
+}
+
+function changed() {
+  offerUndo(null);
+  clearTimeout(timer);
+  const count = ++saveCount;
+  unsaved = false;
+  const wrong = $('[aria-invalid=true]');
+  if (wrong) {
+    status(wrong.getAttribute('aria-description') + say('直すと、ほかの変更も保存します。', ' Fix it to save your other changes too.'), true);
+    markDuplicates();
+    return;
+  }
+  const clash = markDuplicates();
+  if (clash) {
+    status(clash + say('左に太い線が付いた項目を直すと保存します。', ' Fix the items with a thick line on the left to save.'), true);
+    return;
+  }
+  status(say('保存しています', 'Saving'));
+  unsaved = true;
+  timer = setTimeout(async () => {
+    unsaved = false;
+    try {
+      await save(settings);
+      if (count === saveCount) status(say('保存しました', 'Saved'));
+    } catch (error) {
+      if (count === saveCount) status(say('保存できませんでした: ', 'Could not save: ') + error.message, true);
+    }
+  }, 300);
+}
+
+function actionSelect(select, value) {
+  const groups = Map.groupBy(Object.entries(MG.ACTIONS), ([, a]) => a.group);
+  select.replaceChildren(...[...groups].map(([name, items]) => {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    group.append(...items.map(([id, a]) => new Option(a.label, id)));
+    return group;
+  }));
+  select.value = value;
+}
+
+const KINDS = { gestures: say('右ボタン', 'Right button'), text: say('文字', 'Text'), link: say('リンク', 'Links'), image: say('画像', 'Images') };
+const DIR_NAMES = { L: say('左', 'left'), R: say('右', 'right'), U: say('上', 'up'), D: say('下', 'down') };
+const dirNames = (dirs, separator = say('、', ', ')) => [...dirs].map((c) => DIR_NAMES[c]).join(separator);
+const actionLabel = (kind, item) => (kind === 'gestures' ? MG.ACTIONS[item.action].label : MG.DRAG_ACTIONS[kind][item.action]);
+const actionName = (kind, item) => say(`「${actionLabel(kind, item)}」`, `“${actionLabel(kind, item)}”`);
+const rowName = (kind, item) => [KINDS[kind], dirNames(item.dirs), ...(item.sites ?? [])].join(' ');
+
+// Delete moves focus to another button, which a held Enter would press.
+const ignoreRepeat = (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); };
+
+function row(kind, item) {
+  const tr = document.createElement('tr');
+  const cell = (node) => tr.insertCell().append(node);
+
+  const use = document.createElement('input');
+  use.type = 'checkbox';
+  use.checked = item.enabled;
+  use.addEventListener('change', () => {
+    item.enabled = use.checked;
+    changed();
+  });
+  cell(use);
+
+  const dirs = document.createElement('button');
+  dirs.type = 'button';
+  dirs.className = 'dirs';
+  dirs.textContent = MG.arrows(item.dirs);
+  dirs.addEventListener('click', async () => {
+    const next = await editDirs(kind, item);
+    if (!next) return;
+    item.dirs = next;
+    dirs.textContent = MG.arrows(next);
+    nameControls();
+    changed();
+  });
+  cell(dirs);
+
+  const select = document.createElement('select');
+  if (kind === 'gestures') actionSelect(select, item.action);
+  else select.append(...Object.entries(MG.DRAG_ACTIONS[kind]).map(([id, label]) => new Option(label, id)));
+  select.value = item.action;
+  select.addEventListener('change', () => {
+    item.action = select.value;
+    changed();
+  });
+  cell(select);
+
+  let sites = null;
+  if (kind === 'gestures') {
+    sites = document.createElement('input');
+    sites.placeholder = say('すべてのサイト', 'All sites');
+    sites.spellcheck = false;
+    sites.value = item.sites.join(', ');
+    sites.addEventListener('change', () => {
+      const words = sites.value.split(/[\s,、]+/).filter(Boolean);
+      const valid = words.map(MG.normalizeSite).filter(Boolean);
+      // Don't save unreadable sites: dropping them could widen the gesture to all sites.
+      if (valid.length !== words.length) {
+        invalid(sites, say('対象サイトを読み取れません。example.comのように書いてください。', 'Could not read the sites. Write them like example.com.'));
+        return;
+      }
+      markError(sites, '');
+      item.sites = [...new Set(valid)];
+      sites.value = item.sites.join(', ');
+      nameControls();
+      changed();
+    });
+    cell(sites);
+  }
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = say('削除', 'Delete');
+  del.addEventListener('keydown', ignoreRepeat);
+  del.addEventListener('click', (e) => {
+    const list = listOf(kind);
+    const storedBefore = stored;
+    const index = list.indexOf(item);
+    const body = tr.parentNode;
+    const shown = [...body.rows].filter((r) => !r.hidden);
+    const at = shown.indexOf(tr);
+    const near = shown[at + 1] ?? shown[at - 1];
+    list.splice(index, 1);
+    tr.remove();
+    if (e.detail) {
+      // Focus moved by a mouse click is not visible, so focus the row instead of a button that Space would press.
+      const place = near ?? body.parentNode;
+      place.tabIndex = -1;
+      place.focus({ preventScroll: true });
+    } else {
+      (near ? $('td:last-child button', near) : $(`[data-add="${kind}"]`)).focus();
+    }
+    tellCount();
+    changed();
+    offerUndo(() => {
+      list.splice(index, 0, item);
+      // A new row would lose an unreadable site and save the gesture for all sites.
+      body.insertBefore(tr, body.rows[index] ?? null);
+      filterGestures();
+      tr.hidden = false;
+      tr.tabIndex = -1;
+      tr.focus();
+      changedBack(storedBefore);
+    });
+  });
+  cell(del);
+
+  function nameControls() {
+    const name = rowName(kind, item);
+    use.ariaLabel = `${say('使う', 'Use')} ${name}`;
+    dirs.ariaLabel = `${dirs.textContent} ${name}`;
+    select.ariaLabel = `${say('動作', 'Action')} ${name}`;
+    if (sites) sites.ariaLabel = `${say('対象サイト', 'Sites')} ${name}`;
+    del.ariaLabel = `${del.textContent} ${name}`;
+  }
+  nameControls();
+  return tr;
+}
+
+const getPath = (path) => path.split('.').reduce((o, k) => o[k], settings);
+function setPath(path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  keys.reduce((o, k) => o[k], settings)[last] = value;
+}
+
+const plain = (text) => text.normalize('NFKC').toLowerCase().replace(/,\s+/g, ',');
+function filterGestures() {
+  const words = plain($('#search').value).split(/\s+/).filter(Boolean);
+  $$('#gestures tbody tr').forEach((tr, i) => {
+    const item = settings.gestures[i];
+    const text = plain([actionLabel('gestures', item), MG.arrows(item.dirs), dirNames(item.dirs), dirNames(item.dirs, ''), ...item.sites].join(' '));
+    const fix = tr.matches('.dup, :has([aria-invalid=true])') ? 'fix' : '';
+    tr.dataset.found = words.every((word) => text.includes(word)) ? 'match' : fix;
+    tr.hidden = !tr.dataset.found;
+  });
+  tellCount();
+}
+let countTimer = 0;
+function tellCount() {
+  const count = (found) => $$(`#gestures tr[data-found=${found}]`).length;
+  const [found, toFix] = [count('match'), count('fix')];
+  const all = found ? say(`${found}件見つかりました。`, `${found} found.`) : say('見つかりません。', 'Not found.');
+  const rest = toFix ? say(`直す項目${toFix}件も表示しています。`, ` ${toFix} to fix also shown.`) : '';
+  const text = $('#search').value.trim() ? all + rest : '';
+  $('#search-count').textContent = text;
+  // Wait until typing pauses, so screen readers don't read every count. Delaying the visible text would move the table
+  // while a button is pressed.
+  clearTimeout(countTimer);
+  countTimer = setTimeout(() => tell($('#search-told'), text), 500);
+}
+$('#search').addEventListener('input', filterGestures);
+
+function render() {
+  cursorSource = null;
+  for (const [kind, sel] of Object.entries(LISTS)) {
+    $(`${sel} tbody`).replaceChildren(...listOf(kind).map((item) => row(kind, item)));
+  }
+  for (const el of $$('[data-path]')) {
+    const value = getPath(el.dataset.path);
+    if (el.type === 'checkbox') el.checked = value;
+    else if (el.localName === 'select') actionSelect(el, value);
+    else el.value = value;
+  }
+  $('#blocked').value = settings.blockedSites.join('\n');
+  markError($('#blocked'), '');
+  renderCursor();
+  markDuplicates();
+  filterGestures();
+}
+
+function replaceSettings(next) {
+  const before = settings;
+  const storedBefore = stored;
+  const tables = Object.values(LISTS).map((sel) => $(`${sel} tbody`)).map((body) => [body, [...body.rows]]);
+  const blocked = $('#blocked');
+  const { value } = blocked;
+  const error = blocked.getAttribute('aria-description');
+  settings = next;
+  render();
+  changed();
+  if (!before) return;
+  offerUndo(() => {
+    settings = before;
+    render();
+    for (const [body, rows] of tables) body.replaceChildren(...rows);
+    blocked.value = value;
+    markError(blocked, error);
+    filterGestures();
+    changedBack(storedBefore);
+    $('h1').focus({ preventScroll: true });
+  });
+}
+
+function renderCursor() {
+  const { image, enabled } = settings.cursor;
+  $('#cursor-preview').hidden = !image;
+  if (image) $('#cursor-preview').src = image;
+  $('[data-path="cursor.enabled"]').checked = enabled;
+  $('[data-path="cursor.enabled"]').disabled = !image;
+}
+
+function clashNote(kind, item, dirs) {
+  const others = clashes(kind, item, dirs).map((x) => {
+    const [site, ...more] = x.sites ?? [];
+    if (!site) return actionName(kind, x);
+    const sites = site + (more.length ? say(` ほか${more.length}件`, ` and ${more.length} more`) : '');
+    return actionName(kind, x) + say(`(${sites})`, ` (${sites})`);
+  });
+  return others.length ? say(`この方向は、${others.join('')}で使っています。`, `This direction is already used by ${others.join(' and ')}.`) : '';
+}
+
+function editDirs(kind, item) {
+  const dialog = $('#editor');
+  const pad = $('#pad');
+  let { dirs } = item;
+  let rec = null;
+  const show = () => {
+    $('#dir-out').textContent = MG.arrows(dirs);
+    $('#dir-ok').disabled = !dirs;
+    tell($('#dir-note'), clashNote(kind, item, dirs));
+  };
+  const ac = new AbortController();
+  const on = (el, type, fn) => el.addEventListener(type, fn, { signal: ac.signal });
+
+  for (const b of $$('[data-dir]', dialog)) {
+    on(b, 'click', () => {
+      if (dirs.length < 8 && !dirs.endsWith(b.dataset.dir)) dirs += b.dataset.dir;
+      show();
+    });
+  }
+  on($('#dir-clear'), 'click', () => { dirs = ''; show(); });
+  on(pad, 'pointerdown', (e) => {
+    pad.setPointerCapture(e.pointerId);
+    rec = new MG.Recognizer(e.clientX, e.clientY, settings.minLength);
+  });
+  on(pad, 'pointermove', (e) => {
+    if (!rec) return;
+    rec.add(e.clientX, e.clientY);
+    if (rec.dirs) dirs = rec.dirs.slice(0, 8);
+    show();
+  });
+  on(pad, 'pointerup', () => { rec = null; });
+  on(pad, 'contextmenu', (e) => e.preventDefault());
+
+  show();
+  dialog.returnValue = 'cancel';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    on(dialog, 'close', () => {
+      ac.abort();
+      resolve(dialog.returnValue === 'ok' ? dirs : null);
+    });
+  });
+}
+
+for (const b of $$('[data-add]')) {
+  b.addEventListener('keydown', ignoreRepeat);
+  b.addEventListener('click', async () => {
+    const kind = b.dataset.add;
+    const item = kind === 'gestures' ? { enabled: true, dirs: '', action: 'none', sites: [] } : { enabled: true, dirs: '', action: Object.keys(MG.DRAG_ACTIONS[kind])[0] };
+    item.dirs = await editDirs(kind, item);
+    if (!item.dirs) return;
+    listOf(kind).push(item);
+    const tr = row(kind, item);
+    $(`${LISTS[kind]} tbody`).append(tr);
+    if (kind === 'gestures') {
+      $('#search').value = '';
+      filterGestures();
+    }
+    tr.scrollIntoView({ block: 'nearest' });
+    changed();
+  });
+}
+
+for (const el of $$('[data-path]')) {
+  el.addEventListener('change', () => {
+    if (el.type === 'checkbox') {
+      setPath(el.dataset.path, el.checked);
+    } else if (el.type === 'number') {
+      if (!el.value || !el.checkValidity()) {
+        el.value = getPath(el.dataset.path);
+        const unit = el.step ? say(`${el.step}刻みの数値`, `a number in steps of ${el.step}`) : say('整数', 'a whole number');
+        status(say(`${el.min}から${el.max}までの${unit}を入れてください。`, `Enter ${unit} from ${el.min} to ${el.max}.`), true);
+        return;
+      }
+      setPath(el.dataset.path, el.valueAsNumber);
+    } else {
+      setPath(el.dataset.path, el.value);
+    }
+    changed();
+  });
+}
+
+$('#blocked').addEventListener('change', () => {
+  const lines = $('#blocked').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const bad = lines.find((s) => !MG.normalizeSite(s));
+  if (bad) {
+    invalid($('#blocked'), say(`「${bad}」を読み取れません。example.comのように書いてください。`, `Could not read “${bad}”. Write it like example.com.`));
+    return;
+  }
+  markError($('#blocked'), '');
+  settings.blockedSites = [...new Set(lines.map(MG.normalizeSite))];
+  $('#blocked').value = settings.blockedSites.join('\n');
+  changed();
+});
+
+function drawCursor(source, width, height) {
+  const size = $('#cursor-size');
+  if (!size.value || !size.checkValidity()) {
+    status(say(`大きさは${size.min}から${size.max}までの整数を入れてください。`, `Enter a whole number from ${size.min} to ${size.max} for the size.`), true);
+    return;
+  }
+  const scale = size.valueAsNumber / Math.max(width, height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  settings.cursor = { enabled: settings.cursor.enabled, image: canvas.toDataURL('image/png') };
+  renderCursor();
+  changed();
+}
+
+$('#cursor-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    cursorSource = await createImageBitmap(file);
+  } catch {
+    status(say('この画像は使えません。', 'This image cannot be used.'), true);
+    return;
+  }
+  settings.cursor.enabled = true;
+  drawCursor(cursorSource, cursorSource.width, cursorSource.height);
+});
+
+$('#cursor-preview').addEventListener('load', (e) => {
+  $('#cursor-size').value = Math.max(e.target.naturalWidth, e.target.naturalHeight);
+});
+
+$('#cursor-size').addEventListener('change', () => {
+  const img = $('#cursor-preview');
+  if (cursorSource) drawCursor(cursorSource, cursorSource.width, cursorSource.height);
+  else if (settings.cursor.image) drawCursor(img, img.naturalWidth, img.naturalHeight);
+});
+
+$('#export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'jmouse-gesture-settings.json' });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+$('#import').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let raw;
+  try {
+    raw = JSON.parse(await file.text());
+    if (!raw || raw.version !== 1 || !Array.isArray(raw.gestures)) throw new Error();
+  } catch {
+    status(say('この拡張機能の設定ファイルではありません。', 'This is not a settings file for this extension.'), true);
+    return;
+  }
+  replaceSettings(MG.sanitize(raw));
+});
+
+$('#reset').addEventListener('keydown', ignoreRepeat);
+$('#reset').addEventListener('click', () => {
+  $('#reset-dialog').returnValue = '';
+  $('#reset-dialog').showModal();
+});
+$('#reset-dialog').addEventListener('close', () => {
+  if ($('#reset-dialog').returnValue !== 'ok') return;
+  replaceSettings(structuredClone(MG.DEFAULTS));
+});
+
+(async () => {
+  try {
+    settings = await request({ type: 'getSettings' });
+    stored = structuredClone(settings);
+  } catch (error) {
+    status(say('設定を読み込めませんでした: ', 'Could not load settings: ') + error.message, true);
+    return;
+  }
+  render();
+})();
