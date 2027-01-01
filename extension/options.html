@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="text-scale" content="scale">
+  <title data-en="jMouse Gesture settings">jMouse Gestureの設定</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header>
+    <h1 tabindex="-1" data-en="jMouse Gesture settings">jMouse Gestureの設定</h1>
+    <div class="status-place">
+      <p id="status" role="status"></p>
+      <div role="status"><button type="button" id="undo" aria-keyshortcuts="Control+Z Meta+Z" data-en="Undo" hidden>元に戻す</button></div>
+    </div>
+    <nav aria-label="設定の項目" data-en-aria-label="Settings sections">
+      <ul>
+        <li><a href="#right-button" data-en="Right button">右ボタン</a></li>
+        <li><a href="#left-button" data-en="Left button">左ボタン</a></li>
+        <li><a href="#combinations" data-en="Combinations">組み合わせ</a></li>
+        <li><a href="#display" data-en="Display">表示と感度</a></li>
+        <li><a href="#scrolling" data-en="Scrolling">スクロール</a></li>
+        <li><a href="#disabled-sites" data-en="Disabled sites">無効サイト</a></li>
+        <li><a href="#cursor-image" data-en="Cursor">カーソル</a></li>
+        <li><a href="#files" data-en="Export and import">書き出しと読み込み</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h2 id="right-button" tabindex="-1" data-en="Right-button drag">右ボタンのドラッグ</h2>
+      <p class="note" data-en="Hold the right button, move, then release to run the action. Click an arrow button to change its direction. Leave Sites empty to use a gesture on every site. Clear Use to stop using a gesture without deleting it.">右ボタンを押したまま動かし、離すと実行します。矢印のボタンを押すと、方向を変更できます。対象サイトが空なら、すべてのサイトで使えます。「使う」を外すと、割り当てを残したまま止められます。</p>
+      <search>
+        <label for="search" data-en="Find a gesture">ジェスチャーを探す</label>
+        <input type="search" id="search" autocomplete="off" spellcheck="false">
+        <span id="search-count"></span>
+        <span id="search-told" class="unseen" role="status"></span>
+      </search>
+      <table id="gestures" aria-labelledby="right-button">
+        <thead><tr><th scope="col" data-en="Use">使う</th><th scope="col" data-en="Direction">方向</th><th scope="col" data-en="Action">動作</th><th scope="col" data-en="Sites">対象サイト</th><td></td></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button type="button" data-add="gestures" data-en="Add a gesture">ジェスチャーを追加</button>
+    </section>
+
+    <section>
+      <h2 id="left-button" tabindex="-1" data-en="Left-button drag">左ボタンのドラッグ</h2>
+      <p class="note" data-en="Drag selected text, a link or an image, then release to run the action. Click an arrow button to change its direction. Clear Use to stop using an action without deleting it.">選択した文字、リンク、画像をドラッグして離すと実行します。矢印のボタンを押すと、方向を変更できます。「使う」を外すと、割り当てを残したまま止められます。</p>
+      <h3 id="drag-text-title" data-en="Text">文字</h3>
+      <table id="drag-text" aria-labelledby="drag-text-title">
+        <thead><tr><th scope="col" data-en="Use">使う</th><th scope="col" data-en="Direction">方向</th><th scope="col" data-en="Action">動作</th><td></td></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button type="button" data-add="text" data-en="Add a text action">文字の操作を追加</button>
+      <h3 id="drag-link-title" data-en="Links">リンク</h3>
+      <table id="drag-link" aria-labelledby="drag-link-title">
+        <thead><tr><th scope="col" data-en="Use">使う</th><th scope="col" data-en="Direction">方向</th><th scope="col" data-en="Action">動作</th><td></td></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button type="button" data-add="link" data-en="Add a link action">リンクの操作を追加</button>
+      <h3 id="drag-image-title" data-en="Images">画像</h3>
+      <table id="drag-image" aria-labelledby="drag-image-title">
+        <thead><tr><th scope="col" data-en="Use">使う</th><th scope="col" data-en="Direction">方向</th><th scope="col" data-en="Action">動作</th><td></td></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button type="button" data-add="image" data-en="Add an image action">画像の操作を追加</button>
+    </section>
+
+    <section>
+      <h2 id="combinations" tabindex="-1" data-en="Wheel and button combinations">ホイールとボタンの組み合わせ</h2>
+      <div class="options">
+        <div class="option">
+          <label for="wheel.right.enabled" class="check"><input type="checkbox" id="wheel.right.enabled" data-path="wheel.right.enabled"> <span id="wheel-right" data-en="Hold the right button and turn the wheel">右ボタンを押しながらホイール</span></label>
+          <label for="wheel.right.up"><span id="wheel-right-up" data-en="Wheel up">上へ回す</span> <select id="wheel.right.up" data-path="wheel.right.up" aria-labelledby="wheel-right wheel-right-up"></select></label>
+          <label for="wheel.right.down"><span id="wheel-right-down" data-en="Wheel down">下へ回す</span> <select id="wheel.right.down" data-path="wheel.right.down" aria-labelledby="wheel-right wheel-right-down"></select></label>
+        </div>
+        <div class="option">
+          <label for="wheel.left.enabled" class="check"><input type="checkbox" id="wheel.left.enabled" data-path="wheel.left.enabled"> <span id="wheel-left" data-en="Hold the left button and turn the wheel">左ボタンを押しながらホイール</span></label>
+          <label for="wheel.left.up"><span id="wheel-left-up" data-en="Wheel up">上へ回す</span> <select id="wheel.left.up" data-path="wheel.left.up" aria-labelledby="wheel-left wheel-left-up"></select></label>
+          <label for="wheel.left.down"><span id="wheel-left-down" data-en="Wheel down">下へ回す</span> <select id="wheel.left.down" data-path="wheel.left.down" aria-labelledby="wheel-left wheel-left-down"></select></label>
+        </div>
+        <div class="option">
+          <label for="rocker.right.enabled" class="check"><input type="checkbox" id="rocker.right.enabled" data-path="rocker.right.enabled"> <span id="rocker-right" data-en="Hold the right button and left-click">右ボタンを押しながら左クリック</span></label>
+          <label for="rocker.right.action"><span id="rocker-right-action" data-en="Action">動作</span> <select id="rocker.right.action" data-path="rocker.right.action" aria-labelledby="rocker-right rocker-right-action"></select></label>
+        </div>
+        <div class="option">
+          <label for="rocker.left.enabled" class="check"><input type="checkbox" id="rocker.left.enabled" data-path="rocker.left.enabled"> <span id="rocker-left" data-en="Hold the left button and right-click">左ボタンを押しながら右クリック</span></label>
+          <label for="rocker.left.action"><span id="rocker-left-action" data-en="Action">動作</span> <select id="rocker.left.action" data-path="rocker.left.action" aria-labelledby="rocker-left rocker-left-action"></select></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="display" tabindex="-1" data-en="Display and sensitivity">表示と感度</h2>
+      <div class="options">
+        <div class="option">
+          <label for="ui.trail" class="check"><input type="checkbox" id="ui.trail" data-path="ui.trail"> <span data-en="Show the trail">軌跡を表示</span></label>
+          <label for="ui.color"><span data-en="Color">色</span> <input type="color" id="ui.color" data-path="ui.color"></label>
+          <label for="ui.width"><span data-en="Width">太さ</span> <input type="number" min="1" max="12" id="ui.width" data-path="ui.width"></label>
+        </div>
+        <div class="option">
+          <label for="ui.label" class="check"><input type="checkbox" id="ui.label" data-path="ui.label"> <span data-en="Show the action name">操作名を表示</span></label>
+        </div>
+        <div class="option">
+          <label for="ui.guide" class="check"><input type="checkbox" id="ui.guide" data-path="ui.guide"> <span data-en="Show what can follow when you pause">途中で止まると、続きの操作を表示</span></label>
+        </div>
+        <div class="option">
+          <label for="minLength"><span data-en="Distance that counts as a direction (pixels)">方向と判定する長さ(ピクセル)</span> <input type="number" min="8" max="80" id="minLength" data-path="minLength"></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="scrolling" tabindex="-1" data-en="Scroll tuning">スクロールの調整</h2>
+      <p class="note" data-en="When on, this extension handles wheel scrolling on pages. Turn it off if a site scrolls oddly.">オンにすると、ページのホイール操作をこの拡張機能が処理します。動きがおかしいサイトがあればオフにしてください。</p>
+      <div class="options">
+        <div class="option">
+          <label for="scroll.enabled" class="check"><input type="checkbox" id="scroll.enabled" data-path="scroll.enabled"> <span data-en="Tune scrolling">調整する</span></label>
+          <label for="scroll.speed"><span data-en="Speed (times)">速度(倍)</span> <input type="number" min="0.2" max="5" step="0.1" id="scroll.speed" data-path="scroll.speed"></label>
+          <label for="scroll.accel"><span data-en="Acceleration while turning quickly (maximum times)">続けて回したときの加速(最大倍率)</span> <input type="number" min="1" max="5" step="0.1" id="scroll.accel" data-path="scroll.accel"></label>
+          <label for="scroll.smooth"><span data-en="Smoothness (milliseconds)">滑らかさ(ミリ秒)</span> <input type="number" min="0" max="600" step="10" id="scroll.smooth" data-path="scroll.smooth"></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="disabled-sites" tabindex="-1" data-en="Disabled sites">無効にするサイト</h2>
+      <p id="blocked-note" class="note" data-en="One per line, such as example.com. Subdomains are included.">1行に1つ、example.comのように書きます。サブドメインも含みます。</p>
+      <textarea id="blocked" rows="5" aria-labelledby="disabled-sites" aria-describedby="blocked-note" spellcheck="false"></textarea>
+    </section>
+
+    <section>
+      <h2 id="cursor-image" tabindex="-1" data-en="Cursor image">カーソル画像</h2>
+      <p class="note" data-en="The cursor does not change where the page sets its own, such as links and text boxes, or on sites that restrict loading images.">リンクや入力欄など、ページがカーソルを決めている場所では変わりません。画像の読み込みを制限しているサイトでも変わりません。</p>
+      <div class="options">
+        <div class="option">
+          <label for="cursor.enabled" class="check"><input type="checkbox" id="cursor.enabled" data-path="cursor.enabled"> <span data-en="Use a cursor image">カーソル画像を使う</span></label>
+          <label for="cursor-size"><span data-en="Size">大きさ</span> <input type="number" id="cursor-size" min="16" max="64" value="32"></label>
+          <label for="cursor-file"><span data-en="Image">画像</span> <input type="file" id="cursor-file" accept="image/png,image/jpeg,image/webp"></label>
+          <img id="cursor-preview" alt="現在のカーソル画像" data-en-alt="Current cursor image" hidden>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="files" tabindex="-1" data-en="Export and import settings">設定の書き出しと読み込み</h2>
+      <div class="buttons">
+        <button type="button" id="export" data-en="Export to a file">ファイルに書き出す</button>
+        <button type="button" id="import" data-en="Import from a file">ファイルから読み込む</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button type="button" id="reset" class="danger" data-en="Restore defaults">初期設定に戻す</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form method="dialog">
+      <h1 id="editor-title" data-en="Set the direction">方向を決める</h1>
+      <div id="pad" data-en="Hold either mouse button here and move">ここを左右どちらかのボタンで押しながら動かしてください</div>
+      <div class="arrows">
+        <button type="button" data-dir="L" aria-label="左を追加" data-en-aria-label="Add left">←</button>
+        <button type="button" data-dir="R" aria-label="右を追加" data-en-aria-label="Add right">→</button>
+        <button type="button" data-dir="U" aria-label="上を追加" data-en-aria-label="Add up">↑</button>
+        <button type="button" data-dir="D" aria-label="下を追加" data-en-aria-label="Add down">↓</button>
+        <button type="button" id="dir-clear" data-en="Clear">消す</button>
+      </div>
+      <output id="dir-out"></output>
+      <p id="dir-note" role="status"></p>
+      <div class="actions">
+        <button value="cancel" data-en="Cancel">やめる</button>
+        <button value="ok" id="dir-ok" class="primary" data-en="OK">決定</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
+    <form method="dialog">
+      <h1 id="reset-title" data-en="Restore defaults?">初期設定に戻しますか?</h1>
+      <p id="reset-note" data-en="All settings return to their defaults. You can undo this with the Undo button until you change another setting, or close or reload this page.">すべての設定が初期設定に戻ります。「元に戻す」ボタンで取り消せますが、ほかの設定を変えるか、この画面を閉じるか再読み込みすると、取り消せなくなります。</p>
+      <div class="actions">
+        <button value="cancel" autofocus data-en="Cancel">やめる</button>
+        <button value="ok" class="danger" data-en="Restore defaults">初期設定に戻す</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "jMouse Gesture",
+  "short_name": "jMouse",
+  "version": "0.2.30",
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "minimum_chrome_version": "123",
+  "permissions": [],
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": { "default_title": "__MSG_openSettings__" },
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["shared.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'"
+  }
+}
