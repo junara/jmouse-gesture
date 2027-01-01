@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "jMouse Gesture",
   "short_name": "jMouse",
-  "version": "0.2.30",
+  "version": "0.2.32",
   "default_locale": "en",
   "description": "__MSG_description__",
   "minimum_chrome_version": "123",
