@@ -56,7 +56,7 @@
   const CJK = { ja: '"Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",', 'zh-CN': '"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",' };
   const ROW = 26;
   const overlay = {
-    box: null, canvas: null, list: null, listed: '', text: null, timer: 0,
+    box: null, canvas: null, list: null, listed: '', text: null, timer: 0, final: false,
     open() {
       clearTimeout(this.timer);
       if (this.box?.isConnected) return true;
@@ -96,8 +96,9 @@
       points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.stroke();
     },
-    label(text) {
+    label(text, warn = false) {
       if (!settings.ui.label || !this.open()) return;
+      this.text.style.background = warn ? '#b3261e' : 'rgba(20,24,32,.86)';
       this.text.textContent = text;
       this.text.style.display = text ? 'block' : 'none';
     },
@@ -146,13 +147,14 @@
       this.box?.remove();
       this.box = null;
     },
-    toast(text) {
+    toast(text, ms = 1200) {
+      if (this.final) return;
       this.close();
       if (!this.open()) return;
       this.text.textContent = text;
       this.text.style.display = 'block';
       document.ariaNotify?.(text); // Chrome 141+
-      this.timer = setTimeout(() => this.close(), 1200);
+      this.timer = setTimeout(() => this.close(), ms);
     },
   };
 
@@ -362,6 +364,7 @@
   let justShown = false;
   let leftDown = null;
   let lastMenu = { time: -1e9, x: 0, y: 0 };
+  let menuHintTimer = 0;
   let wheelArmed = false;
   let lastWheel = 0;
 
@@ -504,8 +507,18 @@
     else window.removeEventListener('wheel', onHeldWheel, { capture: true });
   }
 
+  // Waits out the time in which a second right-click opens the menu.
+  function hintMenu() {
+    menuHintTimer = setTimeout(async () => {
+      const res = await send({ type: 'menuHint' });
+      if (!res.value || gesture || !active) return;
+      overlay.toast(say('右クリックメニューは、同じ場所で続けて2回右クリックすると出ます', 'To open the right-click menu, right-click twice in a row in the same place', '要打开右键菜单，请在同一位置连续右键点击两次', 'Para abrir el menú contextual, haga clic derecho dos veces seguidas en el mismo lugar', 'Für das Kontextmenü klicken Sie zweimal hintereinander an derselben Stelle mit der rechten Maustaste', 'Pour ouvrir le menu contextuel, faites deux clics droits de suite au même endroit', 'Para abrir o menu de contexto, clique com o botão direito duas vezes seguidas no mesmo lugar'), 4000);
+    }, 600);
+  }
+
   function onMouseDown(e) {
     if (!e.isTrusted) return;
+    clearTimeout(menuHintTimer);
     justShown = false;
     if (!active) return;
     const rocker = e.button === 0 && e.buttons & 2 ? settings.rocker.right
@@ -624,13 +637,29 @@
     }, PAUSE);
   }
 
+  async function countClosing(action) {
+    const asked = gesture;
+    asked.closing = { action, tabs: null };
+    const res = await send({ type: 'countClosing', action });
+    if (!res.ok || gesture !== asked || asked.closing.action !== action) return;
+    asked.closing.tabs = res.value;
+    show();
+  }
+
+  function actionText(action) {
+    const n = gesture.closing?.action === action ? gesture.closing.tabs : null;
+    return MG.ACTIONS[action].label + (n === null ? '' : say(`(タブ${n}件)`, ` (tabs: ${n})`, `（标签页：${n}）`, ` (pestañas: ${n})`, ` (Tabs: ${n})`, ` (onglets : ${n})`, ` (guias: ${n})`));
+  }
+
   function show() {
     const { rec, guide, broken } = gesture;
     if (!rec.dirs) return;
     const hit = MG.findGesture(settings.gestures, rec.dirs, host);
+    const many = !!hit && !!MG.ACTIONS[hit.action].closesMany;
     overlay.draw(rec.points);
-    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? MG.ACTIONS[hit.action].label : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`);
+    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? actionText(hit.action) : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`, many);
     overlay.guide(rec.dirs, guide && !broken && settings.ui.guide ? MG.nextGestures(settings.gestures, rec.dirs, host) : []);
+    if (many && settings.ui.label && gesture.closing?.action !== hit.action) countClosing(hit.action);
   }
 
   function track(e) {
@@ -710,6 +739,7 @@
       endGesture();
       if (dirs) toastLost();
     } else {
+      if (gesture.menuHeld && !gesture.rec.dirs) hintMenu();
       finishGesture();
     }
   }
@@ -720,7 +750,10 @@
       // Mac and Linux open the menu on press, so show it only on a double right-click.
       const again = e.timeStamp - lastMenu.time < 500 && Math.hypot(e.clientX - lastMenu.x, e.clientY - lastMenu.y) < 10;
       lastMenu = again ? { time: -1e9, x: 0, y: 0 } : { time: e.timeStamp, x: e.clientX, y: e.clientY };
-      if (!again) return swallow(e);
+      if (!again) {
+        gesture.menuHeld = true;
+        return swallow(e);
+      }
       // The release may not arrive while the menu is open.
       endGesture();
       rightDownHere = false;
@@ -1084,11 +1117,24 @@
 
   function teardown() {
     dead = true;
+    const inUse = active;
     if (settings) cancelAll();
     active = false;
     for (const [type, fn, opt] of LISTENERS) window.removeEventListener(type, fn, opt);
     if (smoothOn) window.removeEventListener('wheel', onTunedWheel);
     cursorSheet?.replaceSync('');
+    if (!inUse) return;
+    // An update, a removal and turning the extension off all look the same from here.
+    overlay.toast(say(
+      'jMouse Gestureは、更新されたか、オフになったため、このページでは止まっています。更新した後なら、ページを再読み込みすると使えます',
+      'jMouse Gesture was updated or turned off, so it has stopped on this page. If it was updated, reload the page to use it',
+      'jMouse Gesture已更新或已关闭，因此在此页面上已停止。如果是更新，重新加载页面后即可使用',
+      'jMouse Gesture se actualizó o se desactivó y se ha detenido en esta página. Si se actualizó, vuelva a cargar la página para usarlo',
+      'jMouse Gesture wurde aktualisiert oder deaktiviert und funktioniert auf dieser Seite nicht mehr. Laden Sie nach einer Aktualisierung die Seite neu, um es zu verwenden',
+      'jMouse Gesture a été mis à jour ou désactivé et ne fonctionne plus sur cette page. Après une mise à jour, actualisez la page pour l’utiliser',
+      'O jMouse Gesture foi atualizado ou desativado e parou nesta página. Se foi atualizado, recarregue a página para usá-lo',
+    ), 6000);
+    overlay.final = true;
   }
 
   for (const [type, fn, opt] of LISTENERS) window.addEventListener(type, fn, opt);

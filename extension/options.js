@@ -234,6 +234,7 @@ function row(kind, item) {
   select.value = item.action;
   select.addEventListener('change', () => {
     item.action = select.value;
+    if (kind === 'gestures') tellCount();
     changed();
   });
   cell(select);
@@ -318,8 +319,9 @@ function setPath(path, value) {
 }
 
 const plain = (text) => text.normalize('NFKC').toLowerCase().replace(/,\s+/g, ',');
+const searchWords = () => plain($('#search').value).split(/\s+/).filter(Boolean);
 function filterGestures() {
-  const words = plain($('#search').value).split(/\s+/).filter(Boolean);
+  const words = searchWords();
   $$('#gestures tbody tr').forEach((tr, i) => {
     const item = settings.gestures[i];
     const text = plain([actionLabel('gestures', item), MG.arrows(item.dirs), dirNames(item.dirs), dirNames(item.dirs, ''), ...item.sites].join(' '));
@@ -329,13 +331,38 @@ function filterGestures() {
   });
   tellCount();
 }
+function showUnassigned() {
+  const words = searchWords();
+  const used = new Set(settings.gestures.map((x) => x.action));
+  const free = !words.length ? [] : Object.entries(MG.ACTIONS).filter(([id, { label }]) =>
+    id !== 'none' && !used.has(id) && words.every((word) => plain(label).includes(word)));
+  $('.free').replaceChildren(...free.map(([action, { label }]) => {
+    const line = document.createElement('div');
+    const name = document.createElement('div');
+    name.textContent = label;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = say('方向を決めて追加', 'Set direction', '设置方向并添加', 'Definir la dirección', 'Richtung festlegen', 'Définir la direction', 'Definir a direção');
+    button.ariaLabel = `${button.textContent} ${label}`;
+    button.addEventListener('keydown', ignoreRepeat);
+    button.addEventListener('click', async () => {
+      const added = await add('gestures', action);
+      if (added) $('.dirs', added).focus(); // This button is gone, so the focus would be lost.
+    });
+    line.append(name, button);
+    return line;
+  }));
+  $('#unassigned').hidden = !free.length;
+  return free.length;
+}
 let countTimer = 0;
 function tellCount() {
   const count = (found) => $$(`#gestures tr[data-found=${found}]`).length;
-  const [found, toFix] = [count('match'), count('fix')];
-  const all = found ? say(`${found}件見つかりました。`, `${found} found.`, `找到${found}项。`, `Encontrados: ${found}.`, `Gefunden: ${found}.`, `Résultats : ${found}.`, `Encontrados: ${found}.`) : say('見つかりません。', 'Not found.', '未找到。', 'Sin resultados.', 'Nichts gefunden.', 'Aucun résultat.', 'Nada encontrado.');
+  const [found, toFix, free] = [count('match'), count('fix'), showUnassigned()];
+  const all = found || free ? say(`${found}件見つかりました。`, `${found} found.`, `找到${found}项。`, `Encontrados: ${found}.`, `Gefunden: ${found}.`, `Résultats : ${found}.`, `Encontrados: ${found}.`) : say('見つかりません。', 'Not found.', '未找到。', 'Sin resultados.', 'Nichts gefunden.', 'Aucun résultat.', 'Nada encontrado.');
   const rest = toFix ? say(`直す項目${toFix}件も表示しています。`, ` ${toFix} to fix also shown.`, `另外显示${toFix}个需要改正的项目。`, ` También se muestran los que hay que corregir: ${toFix}.`, ` Zu korrigierende Einträge werden ebenfalls angezeigt: ${toFix}.`, ` Éléments à corriger également affichés : ${toFix}.`, ` Itens a corrigir também exibidos: ${toFix}.`) : '';
-  const text = $('#search').value.trim() ? all + rest : '';
+  const unassigned = free ? say(`割り当てていない操作も${free}件あります。`, ` Not assigned yet: ${free}.`, `另有${free}个尚未分配的操作。`, ` Sin asignar: ${free}.`, ` Noch nicht zugewiesen: ${free}.`, ` Pas encore attribuées : ${free}.`, ` Ainda não atribuídas: ${free}.`) : '';
+  const text = $('#search').value.trim() ? all + unassigned + rest : '';
   $('#search-count').textContent = text;
   // Wait until typing pauses, so screen readers don't read every count. Delaying the visible text would move the table
   // while a button is pressed.
@@ -448,23 +475,25 @@ function editDirs(kind, item) {
   });
 }
 
+async function add(kind, action) {
+  const item = { enabled: true, dirs: '', action, ...(kind === 'gestures' && { sites: [] }) };
+  item.dirs = await editDirs(kind, item);
+  if (!item.dirs) return;
+  listOf(kind).push(item);
+  const tr = row(kind, item);
+  $(`${LISTS[kind]} tbody`).append(tr);
+  if (kind === 'gestures') {
+    $('#search').value = '';
+    filterGestures();
+  }
+  tr.scrollIntoView({ block: 'nearest' });
+  changed();
+  return tr;
+}
 for (const b of $$('[data-add]')) {
+  const kind = b.dataset.add;
   b.addEventListener('keydown', ignoreRepeat);
-  b.addEventListener('click', async () => {
-    const kind = b.dataset.add;
-    const item = kind === 'gestures' ? { enabled: true, dirs: '', action: 'none', sites: [] } : { enabled: true, dirs: '', action: Object.keys(MG.DRAG_ACTIONS[kind])[0] };
-    item.dirs = await editDirs(kind, item);
-    if (!item.dirs) return;
-    listOf(kind).push(item);
-    const tr = row(kind, item);
-    $(`${LISTS[kind]} tbody`).append(tr);
-    if (kind === 'gestures') {
-      $('#search').value = '';
-      filterGestures();
-    }
-    tr.scrollIntoView({ block: 'nearest' });
-    changed();
-  });
+  b.addEventListener('click', () => add(kind, kind === 'gestures' ? 'none' : Object.keys(MG.DRAG_ACTIONS[kind])[0]));
 }
 
 for (const el of $$('[data-path]')) {

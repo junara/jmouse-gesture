@@ -24,7 +24,7 @@ async function dbRun(mode, fn) {
   }
 }
 
-const showTitle = () => chrome.action.setTitle({ title: MG.say('ジェスチャーの設定を開く', 'Open gesture settings', '打开手势设置', 'Abrir la configuración de gestos', 'Gesteneinstellungen öffnen', 'Ouvrir les paramètres des gestes', 'Abrir as configurações de gestos') });
+const showTitle = () => chrome.action.setTitle({ title: MG.say('ジェスチャーの停止と設定', 'Turn gestures off or open settings', '停用手势或打开设置', 'Desactivar gestos o abrir la configuración', 'Gesten ausschalten oder Einstellungen öffnen', 'Désactiver les gestes ou ouvrir les paramètres', 'Desativar gestos ou abrir as configurações') });
 
 let cached = null;
 async function getSettings() {
@@ -72,8 +72,16 @@ const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2
 
 const siblings = async (tab) => (await chrome.tabs.query({ windowId: tab.windowId })).sort((a, b) => a.index - b.index);
 const activate = (tab) => chrome.tabs.update(tab.id, { active: true });
-const closeWhere = async (tab, test) =>
-  chrome.tabs.remove((await siblings(tab)).filter((t) => t.id !== tab.id && !t.pinned && test(t)).map((t) => t.id));
+const others = (test) => async (tab) => (await siblings(tab)).filter((t) => t.id !== tab.id && !t.pinned && test(t, tab));
+// The page shows how many tabs these actions close before they run.
+const CLOSING = {
+  closeLeft: others((t, tab) => t.index < tab.index),
+  closeRight: others((t, tab) => t.index > tab.index),
+  closeOthers: others(() => true),
+  closeWindow: siblings,
+  closeAllWindows: () => chrome.tabs.query({}),
+};
+const closeTabs = async (list) => chrome.tabs.remove((await list).map((t) => t.id));
 const openNext = (tab, url, active, index = tab.index + 1) =>
   chrome.tabs.create({ url, active, windowId: tab.windowId, index, openerTabId: tab.id });
 // Matches where Chrome puts a Ctrl+clicked link: after the tabs already opened from this one, in the same group. Tabs
@@ -161,9 +169,9 @@ const TAB_ACTIONS = {
   reloadAll: async (t) => Promise.all((await siblings(t)).map((x) => chrome.tabs.reload(x.id))),
   newTab: (t) => chrome.tabs.create({ windowId: t.windowId }),
   closeTab: (t) => chrome.tabs.remove(t.id),
-  closeLeft: (t) => closeWhere(t, (x) => x.index < t.index),
-  closeRight: (t) => closeWhere(t, (x) => x.index > t.index),
-  closeOthers: (t) => closeWhere(t, () => true),
+  closeLeft: (t) => closeTabs(CLOSING.closeLeft(t)),
+  closeRight: (t) => closeTabs(CLOSING.closeRight(t)),
+  closeOthers: (t) => closeTabs(CLOSING.closeOthers(t)),
   leftTab: (t) => moveBy(t, -1),
   rightTab: (t) => moveBy(t, 1),
   recentTab: (t) => activateRecent(t),
@@ -215,11 +223,41 @@ function openable(url) {
   }
 }
 
+function fromOwnPage(sender) {
+  if (!sender.url?.startsWith(chrome.runtime.getURL(''))) throw new Error('forbidden');
+}
+
+async function useSite(site, on) {
+  const now = await getSettings();
+  const rest = now.blockedSites.filter((s) => !MG.siteMatches(site, [s]));
+  const next = await saveSettings({ ...now, blockedSites: on ? rest : [site, ...now.blockedSites] });
+  // Open settings pages reload, so they don't later save their old list over this change.
+  const channel = new BroadcastChannel('settings');
+  channel.postMessage('saved');
+  channel.close();
+  return next;
+}
+
+const MENU_HINTS = 3;
+async function useMenuHint() {
+  const shown = await dbRun('readwrite', (s) => {
+    const req = s.get('menuHints');
+    req.onsuccess = () => { if (!(req.result >= MENU_HINTS)) s.put((req.result ?? 0) + 1, 'menuHints'); };
+    return req;
+  });
+  return !(shown >= MENU_HINTS);
+}
+
 const HANDLERS = {
+  menuHint: () => useMenuHint(),
   getSettings: () => getSettings(),
   saveSettings: (msg, sender) => {
-    if (!sender.url?.startsWith(chrome.runtime.getURL(''))) throw new Error('forbidden');
+    fromOwnPage(sender);
     return saveSettings(msg.settings);
+  },
+  useSite: (msg, sender) => {
+    fromOwnPage(sender);
+    return useSite(msg.site, msg.on);
   },
   tab: async (msg, sender) => {
     if (!Object.hasOwn(TAB_ACTIONS, msg.action)) throw new Error('unknown action');
@@ -228,6 +266,10 @@ const HANDLERS = {
     const [now] = await chrome.tabs.query({ windowId: tab.windowId, active: true }).catch(() => []);
     if (now && now.id !== tab.id) await tellMoved(tab, now);
     return { silent: result === 'silent' };
+  },
+  countClosing: async (msg, sender) => {
+    if (!Object.hasOwn(CLOSING, msg.action)) throw new Error('unknown action');
+    return (await CLOSING[msg.action](await chrome.tabs.get(sender.tab.id))).length;
   },
   open: async (msg, sender) => {
     if (!openable(msg.url)) throw new Error('unsupported url');
@@ -257,4 +299,3 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 getSettings().catch(showTitle);
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());

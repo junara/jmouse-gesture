@@ -1,4 +1,4 @@
 {
   "description": { "message": "Contrôlez onglets et pages avec des gestes de souris. Aucune donnée de navigation collectée, aucune connexion externe." },
-  "openSettings": { "message": "Ouvrir les paramètres des gestes" }
+  "openSettings": { "message": "Désactiver les gestes ou ouvrir les paramètres" }
 }

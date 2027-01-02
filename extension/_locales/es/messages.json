@@ -1,4 +1,4 @@
 {
   "description": { "message": "Controle pestañas y páginas con gestos del ratón. No recopila datos de navegación ni se conecta con servidores externos." },
-  "openSettings": { "message": "Abrir la configuración de gestos" }
+  "openSettings": { "message": "Desactivar gestos o abrir la configuración" }
 }

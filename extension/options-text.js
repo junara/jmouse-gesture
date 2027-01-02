@@ -62,6 +62,7 @@ const PAGE_TEXTS = [
   ['ファイルに書き出す', 'Export to a file', '导出到文件', 'Exportar a un archivo', 'In Datei exportieren', 'Exporter vers un fichier', 'Exportar para um arquivo'],
   ['ファイルから読み込む', 'Import from a file', '从文件导入', 'Importar desde un archivo', 'Aus Datei importieren', 'Importer depuis un fichier', 'Importar de um arquivo'],
   ['初期設定に戻す', 'Restore defaults', '恢复默认设置', 'Restablecer valores predeterminados', 'Standardwerte wiederherstellen', 'Rétablir les valeurs par défaut', 'Restaurar padrões'],
+  ['まだ割り当てていない操作', 'Actions not assigned yet', '尚未分配的操作', 'Acciones aún sin asignar', 'Noch nicht zugewiesene Aktionen', 'Actions pas encore attribuées', 'Ações ainda não atribuídas'],
   ['方向を決める', 'Set the direction', '设置方向', 'Definir la dirección', 'Richtung festlegen', 'Définir la direction', 'Definir a direção'],
   ['ここを左右どちらかのボタンで押しながら動かしてください', 'Hold either mouse button here and move', '在此处按住左键或右键并移动', 'Mantenga pulsado aquí cualquiera de los botones del ratón y muévalo', 'Hier eine der beiden Maustasten gedrückt halten und die Maus bewegen', 'Maintenez ici l’un des boutons de la souris et déplacez-la', 'Mantenha qualquer botão do mouse pressionado aqui e mova'],
   ['左を追加', 'Add left', '添加左', 'Añadir izquierda', 'Links hinzufügen', 'Ajouter gauche', 'Adicionar esquerda'],

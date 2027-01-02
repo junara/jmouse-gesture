@@ -1,4 +1,4 @@
 {
   "description": { "message": "Controle guias e páginas com gestos do mouse. Não coleta dados de navegação nem se conecta a servidores externos." },
-  "openSettings": { "message": "Abrir as configurações de gestos" }
+  "openSettings": { "message": "Desativar gestos ou abrir as configurações" }
 }

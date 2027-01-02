@@ -1,4 +1,4 @@
 {
   "description": { "message": "使用鼠标手势操作标签页和网页。不收集浏览数据，也不与外部通信。" },
-  "openSettings": { "message": "打开手势设置" }
+  "openSettings": { "message": "停用手势或打开设置" }
 }

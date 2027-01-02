@@ -1,4 +1,4 @@
 {
   "description": { "message": "Tabs und Seiten mit Mausgesten steuern. Keine Erfassung von Browserdaten, keine Verbindungen nach außen." },
-  "openSettings": { "message": "Gesteneinstellungen öffnen" }
+  "openSettings": { "message": "Gesten ausschalten oder Einstellungen öffnen" }
 }

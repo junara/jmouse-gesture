@@ -11,17 +11,19 @@
 3. 「パッケージ化されていない拡張機能を読み込む」を押し、`extension` フォルダを選びます。
 4. すでに開いているタブは、再読み込みすると使えます。
 
-この方法で入れた場合、自動では更新されません。新しい版にするときは、同じ場所の `extension` フォルダを新しいものに置き換え、`chrome://extensions` で jMouse Gesture の再読み込みボタンを押し、開いているタブも再読み込みします。別の場所のフォルダを読み込むと、設定は最初の状態に戻ります。
+この方法で入れた場合、自動では更新されません。新しい版にするときは、同じ場所の `extension` フォルダを新しいものに置き換え、`chrome://extensions` で jMouse Gesture の再読み込みボタンを押し、開いているタブも再読み込みします。再読み込みしていないタブでは、右ボタンを押すか、文字、リンク、画像をドラッグしたときに、止まっていることが一度だけ画面に出ます。別の場所のフォルダを読み込むと、設定は最初の状態に戻ります。
 
-ほかのマウスジェスチャー拡張機能を使っている場合は、先に無効にしてください。設定は、ツールバーのアイコンを押すと開きます。
+ほかのマウスジェスチャー拡張機能を使っている場合は、先に無効にしてください。ツールバーのアイコンを押すと、今見ているサイトだけ止めるチェックと、設定を開くボタンが出ます。アイコンを右クリックして「オプション」を選んでも、設定が開きます。
 
 画面の言語は、設定の「言語」で、日本語、英語、中国語(簡体字)、スペイン語、ドイツ語、フランス語、ポルトガル語(ブラジル)から選べます。最初の「自動」では、Chromeの優先言語(`chrome://settings/languages`)の一番上に合わせます。それがほかの言語か中国語の繁体字なら、英語になります。日本語と英語を除く5言語の訳はAIが作ったもので、その言語を母語とする人の確認は受けていません。拡張機能の一覧に出る説明文は、この設定では変わらず、Chromeの表示言語に合わせて、同じ7つの言語で出ます。
 
 割り当ては、設定の一覧の左端のチェックを外すと、消さずに止められます。止めた割り当ては、割り当てていないときと同じ扱いになります。チェックを付けると、また使えます。
 
-設定の右ボタンのドラッグの一覧は、動作の名前、方向(「下、右」や「↓→」)、対象サイトの文字で探せます。割り当てを削除したとき、初期設定に戻したとき、設定をファイルから読み込んだときは、「元に戻す」ボタンかCtrl+Z(MacではCmd+Z)で取り消せます。取り消せるのは最後の1回だけです。ほかの設定を変えるか、設定画面を閉じるか再読み込みすると、取り消せなくなります。文字の入力欄の中では、Ctrl+Zは、Chromeの機能で文字の入力を取り消します。
+設定の右ボタンのドラッグの一覧は、動作の名前、方向(「下、右」や「↓→」)、対象サイトの文字で探せます。まだ割り当てていない操作も、名前で探すと表の下に出て、そこから方向を決めて追加できます。割り当てを削除したとき、初期設定に戻したとき、設定をファイルから読み込んだときは、「元に戻す」ボタンかCtrl+Z(MacではCmd+Z)で取り消せます。取り消せるのは最後の1回だけです。ほかの設定を変えるか、設定画面を閉じるか再読み込みすると、取り消せなくなります。文字の入力欄の中では、Ctrl+Zは、Chromeの機能で文字の入力を取り消します。
 
 右ボタンを押したまま動かし、途中で0.5秒ほど止まると、そこから続けて描ける操作の一覧が出ます。設定の「表示と感度」で、出さないようにもできます。
+
+タブやウィンドウをまとめて閉じる5つの操作(「左側のタブをすべて閉じる」「右側のタブをすべて閉じる」「他のタブを閉じる」「ウィンドウを閉じる」「全ウィンドウを閉じる」)では、描いている間、操作名が赤い背景になり、閉じるタブの数も出ます。やめるときは、「割り当てなし」と出るまで動かしてから離します。
 
 「直前に見ていたタブ」は、同じウィンドウで直前に見ていたタブへ移る操作です。最初は割り当てていないので、使うときは設定で割り当てます。
 
@@ -39,7 +41,7 @@
 
 - Chromeの内部ページ、Chromeウェブストア、PDFの表示の上では動きません。
 - シークレットウィンドウの中では、拡張機能の詳細画面で許可したときだけ動きます。許可していない場合、「全ウィンドウを閉じる」でもシークレットウィンドウは残ります。
-- MacとLinuxでは、右クリックメニューを出すには続けて2回右クリックします。押した瞬間にメニューが出る環境で、ジェスチャーと両立させるためです。
+- MacとLinuxでは、右クリックメニューを出すには続けて2回右クリックします。押した瞬間にメニューが出る環境で、ジェスチャーと両立させるためです。1回だけ右クリックしたときは、そのことを最初の3回まで画面に出します。
 - URL、タイトル、リンク、文字のコピーは、ボタンを押してから5秒以内に離したときだけ働きます。Chromeが、操作から時間がたったコピーを止めるためです。
 - Chrome 123以降が必要です。
 - 「リンクとしてコピー」を文字だけの欄に貼ると、Markdownの書式と混ざらないように、タイトルの一部の記号の前に `\` が付き、URLのかっこは `%28` と `%29` になります。
@@ -63,6 +65,7 @@
 | `extension/content.js` | ページ上のマウス操作の受け取りと表示 |
 | `extension/background.js` | タブとウィンドウの操作、設定の保存 |
 | `extension/options.*` | 設定画面 |
+| `extension/popup.*` | アイコンを押すと出る画面 |
 | `extension/options-text.js` | 設定画面の文章(7言語) |
 | `extension/_locales/` | 拡張機能の一覧とツールバーに出る説明文(7言語) |
 
@@ -83,17 +86,19 @@ jMouse Gesture is a Chrome extension that controls tabs and pages with mouse ges
 3. Click "Load unpacked" and select the `extension` folder.
 4. Reload any tabs that are already open to use it there.
 
-When installed this way, the extension is not updated automatically. To update it, replace the `extension` folder in the same location with the new one, click the reload button for jMouse Gesture on `chrome://extensions`, and reload your open tabs. If you load the folder from a different location, the settings return to their defaults.
+When installed this way, the extension is not updated automatically. To update it, replace the `extension` folder in the same location with the new one, click the reload button for jMouse Gesture on `chrome://extensions`, and reload your open tabs. In a tab you have not reloaded, a message says once that the extension has stopped, when you press the right button or drag text, a link, or an image. If you load the folder from a different location, the settings return to their defaults.
 
-If you use another mouse gesture extension, disable it first. Click the toolbar icon to open the settings.
+If you use another mouse gesture extension, disable it first. Click the toolbar icon to get a checkbox that turns the extension off on the current site only, and a button that opens the settings. You can also right-click the icon and choose "Options" to open the settings.
 
 The interface is in Japanese if Japanese is at the top of Chrome's preferred languages (`chrome://settings/languages`), and in English otherwise. The description in the extension list is in Japanese or English, following Chrome's display language.
 
 To stop using an assigned action without deleting it, clear the checkbox at the left of its row in the settings. It is then treated as if it were not assigned. Select the checkbox to use it again.
 
-In the settings, you can search the right-button drag list by action name, direction ("down, right" or "↓→"), or site. After you delete an assigned action, restore the defaults, or import settings from a file, you can undo it with the "Undo" button or Ctrl+Z (Cmd+Z on Mac). Only the last of these can be undone, and only until you change another setting, or close or reload the settings page. Inside a text field, Ctrl+Z is Chrome's own undo for typed text.
+In the settings, you can search the right-button drag list by action name, direction ("down, right" or "↓→"), or site. Actions that are not assigned yet also appear below the table when you search by name, and you can set a direction and add them there. After you delete an assigned action, restore the defaults, or import settings from a file, you can undo it with the "Undo" button or Ctrl+Z (Cmd+Z on Mac). Only the last of these can be undone, and only until you change another setting, or close or reload the settings page. Inside a text field, Ctrl+Z is Chrome's own undo for typed text.
 
 While dragging with the right button, pause for about half a second to see a list of the gestures you can continue with. You can turn this off under "Display and sensitivity" in the settings.
+
+For the five actions that close many tabs or windows at once ("Close all tabs to the left", "Close all tabs to the right", "Close other tabs", "Close window", and "Close all windows"), the action name has a red background while you draw, and shows how many tabs will close. To cancel, keep moving until "Not assigned" appears, and then release.
 
 "Previously viewed tab" switches to the tab you were viewing just before in the same window. It is not assigned at first; assign it in the settings to use it.
 
@@ -111,7 +116,7 @@ While dragging with the right button, pause for about half a second to see a lis
 
 - It does not work on Chrome's internal pages, the Chrome Web Store, or PDFs shown in Chrome.
 - In Incognito windows, it works only if you allow it on the extension's details page. If you have not, "Close all windows" leaves Incognito windows open.
-- On Mac and Linux, right-click twice in a row to open the context menu. This lets gestures work in environments where the menu opens as soon as the button is pressed.
+- On Mac and Linux, right-click twice in a row to open the context menu. This lets gestures work in environments where the menu opens as soon as the button is pressed. When you right-click only once, a message says so, up to three times in total.
 - Copying a URL, title, link, or text works only if you release the button within 5 seconds of pressing it, because Chrome blocks copying when too much time has passed since the user's action.
 - Chrome 123 or later is required.
 - When you paste the result of "Copy as a link" into a plain-text field, some symbols in the title have `\` in front of them and parentheses in the URL become `%28` and `%29`, so that they are not taken as Markdown formatting.
@@ -135,6 +140,7 @@ While dragging with the right button, pause for about half a second to see a lis
 | `extension/content.js` | Receiving mouse input on pages and showing messages |
 | `extension/background.js` | Tab and window actions, saving settings |
 | `extension/options.*` | Settings page |
+| `extension/popup.*` | Panel opened from the toolbar icon |
 | `extension/_locales/` | Description shown in the extension list and toolbar text (Japanese and English) |
 
 ### License
