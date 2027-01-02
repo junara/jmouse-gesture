@@ -31,6 +31,7 @@
 
   function apply(next) {
     settings = next;
+    MG.useLanguage(next.language);
     active = !MG.siteMatches(host, next.blockedSites);
     if (!active) cancelAll();
     applyCursor();
@@ -52,7 +53,7 @@
     cursorSheet.replaceSync(on ? `html { cursor: url("${settings.cursor.image}") 0 0, auto !important; }` : '');
   }
 
-  const FONT = say('"Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",', '') + 'system-ui,sans-serif';
+  const CJK = { ja: '"Hiragino Sans","Yu Gothic UI",Meiryo,"Noto Sans CJK JP",', 'zh-CN': '"PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",' };
   const ROW = 26;
   const overlay = {
     box: null, canvas: null, list: null, listed: '', text: null, timer: 0,
@@ -61,16 +62,17 @@
       if (this.box?.isConnected) return true;
       if (!(document.documentElement instanceof HTMLElement)) return false;
       this.box = document.createElement('div');
-      this.box.lang = MG.lang; // Keeps Japanese glyph shapes on pages in other languages.
+      const font = (CJK[MG.lang] ?? '') + 'system-ui,sans-serif';
+      this.box.lang = MG.lang; // Keeps Japanese and Chinese glyph shapes on pages in other languages.
       this.box.style.cssText = 'all:initial;direction:ltr;position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;padding:0;background:transparent;pointer-events:none;overflow:hidden;z-index:2147483647';
       const root = this.box.attachShadow({ mode: 'closed' });
       this.canvas = document.createElement('canvas');
       this.canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
       this.list = document.createElement('div');
-      this.list.style.cssText = `position:absolute;left:0;right:0;width:fit-content;margin:auto;box-sizing:border-box;max-width:calc(100% - 16px);padding:10px 18px;border-radius:8px;background:rgba(20,24,32,.95);box-shadow:0 0 0 1px rgba(255,255,255,.3);outline:1px solid transparent;color:#fff;font:400 14px/${ROW}px ${FONT};column-gap:24px;display:none`;
+      this.list.style.cssText = `position:absolute;left:0;right:0;width:fit-content;margin:auto;box-sizing:border-box;max-width:calc(100% - 16px);padding:10px 18px;border-radius:8px;background:rgba(20,24,32,.95);box-shadow:0 0 0 1px rgba(255,255,255,.3);outline:1px solid transparent;color:#fff;font:400 14px/${ROW}px ${font};column-gap:24px;display:none`;
       this.listed = '';
       this.text = document.createElement('div');
-      this.text.style.cssText = `position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:8px;background:rgba(20,24,32,.86);outline:1px solid transparent;color:#fff;font:600 16px/1.5 ${FONT};text-align:center;display:none`;
+      this.text.style.cssText = `position:absolute;left:50%;bottom:12%;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:8px;background:rgba(20,24,32,.86);outline:1px solid transparent;color:#fff;font:600 16px/1.5 ${font};text-align:center;display:none`;
       root.append(this.canvas, this.list, this.text);
       document.documentElement.append(this.box);
       try {
@@ -129,7 +131,7 @@
       this.list.append(...shown.map((x) => line(MG.arrows(x.dirs.slice(dirs.length)), MG.ACTIONS[x.action].label)));
       const rest = next.length - shown.length;
       if (rest) {
-        const more = line(say(`ほか${rest}件`, `${rest} more`));
+        const more = line(say(`ほか${rest}件`, `${rest} more`, `还有${rest}项`, `${rest} más`, `${rest} weitere`, `${rest} de plus`, `mais ${rest}`));
         more.style.gridArea = `${lines + 1} / 1 / auto / -1`;
         this.list.append(more);
       }
@@ -241,7 +243,7 @@
     look(document.scrollingElement);
     if (found) jump(found, jumps.get(found).back, null, behavior);
     else if (!isTop) send({ type: 'top', action: 'scrollReturn' });
-    else overlay.toast(say('戻る位置がありません', 'No position to return to'));
+    else overlay.toast(say('戻る位置がありません', 'No position to return to', '没有可返回的位置', 'No hay ninguna posición a la que volver', 'Keine Position zum Zurückkehren', 'Aucune position à laquelle revenir', 'Não há posição para a qual voltar'));
   }
 
   function scrollAction(action, from) {
@@ -266,8 +268,8 @@
   }
 
   const CHAPTER = {
-    prevChapter: { rel: 'prev', text: /^[<«‹←\s]*(前|前へ|前の(ページ|章|記事|話)(へ)?|prev|previous( page| chapter)?)$/i },
-    nextChapter: { rel: 'next', text: /^(次|次へ|次の(ページ|章|記事|話)(へ)?|next( page| chapter)?)[>»›→\s]*$/i },
+    prevChapter: { rel: 'prev', text: /^[<«‹←\s]*(前|前へ|前の(ページ|章|記事|話)(へ)?|prev|previous( page| chapter)?|上一(页|章|篇)|((página|capítulo) )?anterior|vorherige[rs]?( seite| kapitel)?|((page|chapitre) )?précédente?)$/i },
+    nextChapter: { rel: 'next', text: /^(次|次へ|次の(ページ|章|記事|話)(へ)?|next( page| chapter)?|下一(页|章|篇)|((página|capítulo) )?(siguiente|seguinte)|nächste[rs]?( seite| kapitel)?|weiter|((page|chapitre) )?suivante?|próxim(a|o|a página|o capítulo))[>»›→\s]*$/i },
   };
 
   function findChapter({ rel, text }) {
@@ -283,16 +285,16 @@
       if (u.search || u.hash) u.search = u.hash = '';
       else u.pathname = u.pathname.replace(/[^/]*\/?$/, '');
       if (u.href !== location.href) location.assign(u.href);
-      else overlay.toast(say('これより上の階層はありません', 'Already at the top level'));
+      else overlay.toast(say('これより上の階層はありません', 'Already at the top level', '已经是最上级', 'Ya está en el nivel superior', 'Bereits auf der obersten Ebene', 'Déjà au niveau le plus haut', 'Já está no nível mais alto'));
     } else {
       const link = findChapter(CHAPTER[action]);
       if (link) location.assign(link.href);
-      else overlay.toast(say('移動先のリンクが見つかりません', 'No matching link on this page'));
+      else overlay.toast(say('移動先のリンクが見つかりません', 'No matching link on this page', '此页面上没有相应的链接', 'No se encontró el enlace en esta página', 'Kein passender Link auf dieser Seite', 'Aucun lien correspondant sur cette page', 'Nenhum link correspondente nesta página'));
     }
   }
 
   async function copy(text, what, html) {
-    if (!text) return overlay.toast(say('コピーする文字がありません', 'Nothing to copy'));
+    if (!text) return overlay.toast(say('コピーする文字がありません', 'Nothing to copy', '没有可复制的内容', 'No hay nada que copiar', 'Nichts zum Kopieren', 'Rien à copier', 'Nada para copiar'));
     let done = false;
     const onCopy = (e) => {
       e.clipboardData.setData('text/plain', text);
@@ -316,8 +318,8 @@
         done = true;
       } catch {}
     }
-    overlay.toast(done ? say(`${what}をコピーしました`, `Copied the ${what}`)
-      : say('コピーできませんでした。ボタンを押してから5秒以内に離してください', 'Could not copy. Release the button within 5 seconds of pressing it'));
+    overlay.toast(done ? say(`${what}をコピーしました`, `Copied the ${what}`, `已复制${what}`, `Copiado: ${what}`, `Kopiert: ${what}`, `Copié : ${what}`, `Copiado: ${what}`)
+      : say('コピーできませんでした。ボタンを押してから5秒以内に離してください', 'Could not copy. Release the button within 5 seconds of pressing it', '无法复制。请在按下按键后5秒内松开', 'No se pudo copiar. Suelte el botón antes de 5 segundos', 'Kopieren nicht möglich. Lassen Sie die Taste innerhalb von 5 Sekunden nach dem Drücken los', 'Copie impossible. Relâchez le bouton moins de 5 secondes après avoir appuyé', 'Não foi possível copiar. Solte o botão em até 5 segundos'));
   }
 
   // The page controls the title, so escape it to keep it from becoming markup where it is pasted.
@@ -329,7 +331,7 @@
     const target = url.replace(/[\\`()<> ]/g, (c) => '%' + c.charCodeAt().toString(16).toUpperCase());
     // Markdown decodes entities such as &lt; too.
     const markdown = `[${label}](${target})`.replace(/&(?=#?\w+;)/g, '\\&');
-    return copy(markdown, say('リンク', 'link'), `<a href="${html(url)}">${html(name)}</a>`);
+    return copy(markdown, say('リンク', 'link', '链接', 'enlace', 'Link', 'lien', 'link'), `<a href="${html(url)}">${html(name)}</a>`);
   }
 
   const pageInfo = () => ({ url: location.href, title: document.title });
@@ -340,15 +342,16 @@
     if (where === 'top') return isTop ? topAction(action) : void send({ type: 'top', action });
     if (where === 'copy') {
       const info = isTop ? pageInfo() : (await send({ type: 'topInfo' })).value;
-      if (!info) return overlay.toast(say('コピーできませんでした', 'Could not copy'));
+      if (!info) return overlay.toast(say('コピーできませんでした', 'Could not copy', '无法复制', 'No se pudo copiar', 'Kopieren nicht möglich', 'Copie impossible', 'Não foi possível copiar'));
       if (action === 'copyLink') return copyLink(info);
-      return action === 'copyUrl' ? copy(info.url, 'URL') : copy(info.title, say('タイトル', 'title'));
+      return action === 'copyUrl' ? copy(info.url, 'URL') : copy(info.title, say('タイトル', 'title', '标题', 'título', 'Titel', 'titre', 'título'));
     }
     if (where === 'tab') {
       const res = await send({ type: 'tab', action });
       if (!active) return;
-      if (!res.ok) overlay.toast(say(`「${MG.ACTIONS[action].label}」を実行できませんでした`, `Could not run “${MG.ACTIONS[action].label}”`));
-      else if (res.value.silent) overlay.toast(say('音が出ているほかのタブはありません', 'No other tab is playing sound'));
+      const name = MG.quote(MG.ACTIONS[action].label);
+      if (!res.ok) overlay.toast(say(`${name}を実行できませんでした`, `Could not run ${name}`, `无法执行${name}`, `No se pudo ejecutar ${name}`, `${name} konnte nicht ausgeführt werden`, `Impossible d’exécuter ${name}`, `Não foi possível executar ${name}`));
+      else if (res.value.silent) overlay.toast(say('音が出ているほかのタブはありません', 'No other tab is playing sound', '没有其他正在播放声音的标签页', 'No hay otras pestañas con sonido', 'Kein anderer Tab gibt Ton wieder', 'Aucun autre onglet n’émet de son', 'Nenhuma outra guia está reproduzindo som'));
     }
   }
 
@@ -368,7 +371,7 @@
     e.stopImmediatePropagation();
   };
 
-  const toastLost = () => overlay.toast(say('途中の動きを読み取れなかったため、取り消しました', 'Canceled because part of the movement was missed'));
+  const toastLost = () => overlay.toast(say('途中の動きを読み取れなかったため、取り消しました', 'Canceled because part of the movement was missed', '未能读取部分移动，已取消', 'Cancelado: no se pudo leer parte del movimiento', 'Abgebrochen, weil ein Teil der Bewegung nicht erfasst wurde', 'Annulé : une partie du mouvement n’a pas été détectée', 'Cancelado porque parte do movimento não foi lida'));
 
   function endGesture() {
     if (gesture?.shown) overlay.close();
@@ -626,7 +629,7 @@
     if (!rec.dirs) return;
     const hit = MG.findGesture(settings.gestures, rec.dirs, host);
     overlay.draw(rec.points);
-    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? MG.ACTIONS[hit.action].label : say('割り当てなし', 'Not assigned')}`);
+    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? MG.ACTIONS[hit.action].label : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`);
     overlay.guide(rec.dirs, guide && !broken && settings.ui.guide ? MG.nextGestures(settings.gestures, rec.dirs, host) : []);
   }
 
@@ -913,7 +916,7 @@
     if (!drag.rec.dirs || drag.accepted) return;
     const hit = dragHit();
     overlay.draw(drag.rec.points);
-    overlay.label(`${MG.arrows(drag.rec.dirs)}  ${hit ? MG.DRAG_ACTIONS[drag.kind][hit.action] : say('割り当てなし', 'Not assigned')}`);
+    overlay.label(`${MG.arrows(drag.rec.dirs)}  ${hit ? MG.DRAG_ACTIONS[drag.kind][hit.action] : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`);
   }
 
   async function tellOrigin(e, drop) {
@@ -994,7 +997,7 @@
       if (drag !== d || d.dropped) return;
       const lost = !d.away && !d.accepted && over instanceof HTMLIFrameElement;
       cancelDrag();
-      if (lost) overlay.toast(say('枠の中のドラッグを読み取れませんでした', 'Could not follow the drag inside the frame'));
+      if (lost) overlay.toast(say('枠の中のドラッグを読み取れませんでした', 'Could not follow the drag inside the frame', '无法读取框架内的拖动', 'No se pudo leer el arrastre dentro del marco', 'Das Ziehen im Frame konnte nicht erfasst werden', 'Impossible de suivre le glissement dans le cadre', 'Não foi possível ler o arraste dentro do quadro'));
     }, 500);
   }
 
@@ -1004,10 +1007,10 @@
     endDrag();
     if (d.rec.dirs && dragLost(d)) return toastLost();
     if (!hit) return;
-    if (hit.action === 'copyText') return copy(d.text, say('文字', 'text'));
+    if (hit.action === 'copyText') return copy(d.text, say('文字', 'text', '文字', 'texto', 'Text', 'texte', 'texto'));
     if (hit.action === 'copyUrl') return copy(d.url, 'URL');
     const res = await send({ type: 'open', url: d.url, background: hit.action === 'openBack' });
-    if (!res.ok) overlay.toast(say('このリンクは開けません', 'This link cannot be opened'));
+    if (!res.ok) overlay.toast(say('このリンクは開けません', 'This link cannot be opened', '无法打开此链接', 'No se puede abrir este enlace', 'Dieser Link kann nicht geöffnet werden', 'Impossible d’ouvrir ce lien', 'Não é possível abrir este link'));
   }
 
   let smoothOn = false;

@@ -24,9 +24,16 @@ async function dbRun(mode, fn) {
   }
 }
 
+const showTitle = () => chrome.action.setTitle({ title: MG.say('ジェスチャーの設定を開く', 'Open gesture settings', '打开手势设置', 'Abrir la configuración de gestos', 'Gesteneinstellungen öffnen', 'Ouvrir les paramètres des gestes', 'Abrir as configurações de gestos') });
+
 let cached = null;
 async function getSettings() {
-  cached ??= MG.sanitize(await dbRun('readonly', (s) => s.get('settings')));
+  if (!cached) {
+    const read = MG.sanitize(await dbRun('readonly', (s) => s.get('settings')));
+    cached ??= read; // A save can finish while this waits.
+    MG.useLanguage(cached.language);
+    showTitle();
+  }
   return cached;
 }
 
@@ -34,6 +41,7 @@ async function saveSettings(raw) {
   const next = MG.sanitize(raw);
   await dbRun('readwrite', (s) => s.put(next, 'settings'));
   cached = next;
+  if (MG.useLanguage(next.language)) showTitle();
   const tabs = await chrome.tabs.query({});
   await Promise.allSettled(tabs.map((t) => chrome.tabs.sendMessage(t.id, { type: 'settings', settings: next })));
   return next;
@@ -248,5 +256,5 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-chrome.action.setTitle({ title: MG.say('ジェスチャーの設定を開く', 'Open gesture settings') });
+getSettings().catch(showTitle);
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());

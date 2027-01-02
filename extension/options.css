@@ -9,27 +9,30 @@
   --accent: light-dark(#2459cf, #86adff);
   --bad: light-dark(#b3261e, #ff9c94);
   --covered: 7rem;
+  --title: 2.125rem;
 }
 :root { accent-color: var(--accent); }
 html { scroll-padding-block-start: calc(var(--covered) + .5rem); }
 main, dialog, td, input, textarea, #pad { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: .9375rem/1.7 system-ui, sans-serif; }
+body { margin: 0; overflow-wrap: break-word; background: var(--bg); color: var(--text); font: .9375rem/1.7 system-ui, sans-serif; }
 html:lang(ja) body { font-family: "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", system-ui, sans-serif; }
-header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 14px max(20px, calc(50% - 27.5rem + 20px)); background: var(--panel); border-bottom: 1px solid var(--line); }
+html:lang(zh) body { font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 14px max(20px, calc(50% - 29rem + 20px)); background: var(--panel); border-bottom: 1px solid var(--line); }
 h1 { margin: 0; font-size: 1.25rem; }
+:is(h1, button) { min-width: 0; overflow-wrap: anywhere; }
 h2, dialog h1 { margin: 0 0 6px; font-size: 1.0625rem; }
 h3 { margin: 18px 0 4px; font-size: .9375rem; }
 .status-place { flex: 1 1 14rem; display: flex; gap: 12px; align-items: center; min-width: 0; }
 /* The header must keep its height, so the page below never shifts. A shift while a button is pressed cancels its click. */
 #status { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-align: end; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 #undo[hidden] { display: inline-block; visibility: hidden; }
-#status.bad { position: absolute; inset: 100% 0 auto; text-align: start; white-space: normal; overflow-wrap: anywhere; padding: 8px max(20px, calc(50% - 27.5rem + 20px)); color: var(--bad); font-weight: 600; background: var(--panel); border-block-end: 1px solid var(--line); }
+#status.bad { position: absolute; inset: 100% 0 auto; text-align: start; white-space: normal; overflow-wrap: anywhere; padding: 8px max(20px, calc(50% - 29rem + 20px)); color: var(--bad); font-weight: 600; background: var(--panel); border-block-end: 1px solid var(--line); }
 nav { flex: 1 1 100%; min-width: 0; margin-inline: -8px; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0; padding: 0; list-style: none; }
 nav a { display: block; padding: 4px 8px; color: var(--accent); text-decoration: none; white-space: nowrap; border-radius: 6px; }
 nav a:hover { text-decoration: underline; }
 nav a:focus-visible { outline-offset: -2px; }
-main { max-width: 55rem; margin: 0 auto; padding: 20px; }
+main { max-width: 58rem; margin: 0 auto; padding: 20px; }
 section { container-type: inline-size; margin-bottom: 20px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 section > h2 { scroll-margin-block-start: 20px; }
 section:has(> h2:target) { border-color: var(--accent); }
@@ -45,9 +48,11 @@ th, td { padding-block: 5px; padding-inline: 0 8px; border-bottom: 1px solid var
 th { white-space: nowrap; }
 td:first-child { width: 3rem; }
 td:first-child input { display: block; }
-td:nth-child(2) { width: 8.125rem; }
+td:nth-child(2) { width: 6.25rem; }
 td:last-child { width: 4.375rem; padding-inline-end: 0; text-align: end; }
 td input:not([type=checkbox]), td select { width: 100%; }
+/* A percentage width lets a column shrink below its longest option, which a select cuts off. */
+td select { min-width: max-content; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, input:not([type=checkbox], [type=color], [type=file]), select, textarea { padding: 5px 10px; background: var(--bg); border: 1px solid var(--field); border-radius: 6px; }
 button, select, input:not([type=checkbox], [type=file]) { box-sizing: border-box; min-height: 2.375rem; }
@@ -65,7 +70,7 @@ textarea { width: 100%; }
 .dup .dirs, [aria-invalid=true]:is(input, textarea) { padding-inline-start: 5px; border-color: var(--bad); border-inline-start-width: 6px; box-shadow: 0 0 0 1px var(--bad); }
 .dup .dirs { color: var(--bad); }
 input[type=number] { width: 5.25rem; }
-.options { display: grid; grid-template-columns: 20rem fit-content(15rem) minmax(0, max-content); gap: 16px 12px; }
+.options { display: grid; grid-template-columns: 17rem fit-content(24rem) minmax(0, max-content); gap: 16px 12px; }
 h2 + :is(.options, .buttons) { margin-block-start: 14px; }
 .option { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 8px; align-items: center; }
 .option label { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
@@ -73,8 +78,8 @@ h2 + :is(.options, .buttons) { margin-block-start: 14px; }
 .option label:first-child:not(.check) { grid-column: 1 / -1; }
 .option label:first-child:not(.check) span { grid-column: span 2; }
 .option :is(select, input, img) { justify-self: start; max-width: 100%; }
-.option select { width: 14rem; }
 .option img { grid-column: 3; }
+.option .note { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; } /* Its long text must not widen the columns. */
 .buttons { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .danger { color: var(--bad); }
 .primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -87,7 +92,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: r
 #dir-out { display: block; overflow-wrap: anywhere; min-height: 2.375rem; font-size: 1.5rem; letter-spacing: 3px; }
 #dir-note { min-height: 3lh; margin: 0; overflow-wrap: anywhere; color: var(--bad); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-@container (width < 44rem) {
+@container (width < 52rem) {
   .options { display: flex; flex-direction: column; }
   .option { display: flex; flex-direction: column; align-items: flex-start; }
   .option label { box-sizing: border-box; max-width: 100%; }
@@ -95,21 +100,37 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: r
   .option label:not(:first-child) { padding-inline-start: calc(1.25rem + 8px); }
   .option img { margin-inline-start: calc(1.25rem + 8px); }
   .option .check { flex-wrap: nowrap; }
+  .option label span { min-width: 0; overflow-wrap: anywhere; }
 }
 @media (pointer: coarse) { [type=checkbox] { width: 1.5rem; height: 1.5rem; } }
-@container (width < 36rem) {
+@container (width < 52rem) {
   table, tbody { display: block; }
   thead { display: none; }
-  tr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-block: 10px; border-block-end: 1px solid var(--line); }
+  tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding-block: 10px; border-block-end: 1px solid var(--line); }
   td { padding: 0; border: 0; }
-  td:first-child, td:nth-child(2) { width: auto; }
-  td:nth-child(n+3):not(:last-child) { flex: 1 1 10rem; min-width: 0; }
-  td:last-child { width: auto; margin-inline-start: auto; }
+  td:is(:first-child, :nth-child(2), :last-child) { width: auto; }
+  td:nth-child(3) { grid-column: 3 / -1; }
+  td:last-child { grid-column: 4; }
+  td:nth-child(4):not(:last-child) { grid-column: 1 / 4; }
+  td select { min-width: 0; }
   .dirs { overflow-wrap: anywhere; white-space: normal; }
+}
+@container (24rem <= width < 52rem) {
+  td:nth-child(3):nth-last-child(2) { grid-column: 3; }
+}
+@container (width < 20rem) {
+  td:nth-child(n+3), td:nth-child(4):not(:last-child) { grid-column: 1 / -1; }
+}
+@container (width < 40rem) {
+  /* A native select cuts long text off. This one wraps it, and the list still opens natively. */
+  @supports (appearance: base-select) {
+    select { appearance: base-select; min-width: 0; overflow-wrap: anywhere; }
+    .option select { width: 20rem; }
+  }
 }
 @media (width < 48rem) {
   /* The title scrolls away. The status, Undo and navigation stay. */
-  header { top: calc(-14px - 2.125rem); }
+  header { top: calc(-14px - var(--title)); }
   .status-place { flex-basis: 100%; }
   nav { overflow-x: auto; scrollbar-width: thin; }
   nav ul { flex-wrap: nowrap; }

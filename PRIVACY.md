@@ -18,4 +18,54 @@ jMouse Gesture does not collect, store, or transmit user data. It has no feature
 - **Settings**: Gesture assignments, display settings, and the sites you list are saved only inside your browser. Window ID numbers are also saved there so that "Full screen or restore" can return a window to its previous size. The ID numbers of tabs opened in the background are saved there until you view or close them, so that "Previously viewed tab" can skip tabs you have not viewed yet. Tab URLs and titles are not saved. All of this is removed when you uninstall the extension.
 - **Third parties**: No data is shared with anyone.
 
+## 简体中文
+
+jMouse Gesture不会收集、存储或传输用户的数据，也没有与外部服务器通信的功能。
+
+- **页面信息**：为了接收鼠标操作，此扩展程序会在您打开的页面中运行。打开页面时，会读取网站名称（主机名），以检查该网站是否属于停用的网站或手势限定的网站。只有在您执行操作时，才会读取链接和图片的网址、链接文字、选中的文字以及页面的网址和标题，并且只用于该操作（例如打开标签页或复制）。这些信息都不会被记录或传输。
+- **设置**：手势分配、显示设置以及您填写的网站只保存在您的浏览器中。为了让“全屏或还原”能将窗口恢复到原来的大小，窗口的编号也会保存在同一位置。为了让“上次查看的标签页”能跳过尚未查看的标签页，在后台打开的标签页的编号也会保存在同一位置，直到您查看或关闭该标签页。不会保存标签页的网址和标题。移除此扩展程序后，以上内容都会被删除。
+- **第三方**：不会向任何人提供数据。
+
+本译文由AI完成，未经母语人士校对。
+
+## Español
+
+jMouse Gesture no recopila, almacena ni transmite datos del usuario. No tiene ninguna función que se comunique con un servidor externo.
+
+- **Información de las páginas**: la extensión se ejecuta en las páginas que abre para poder recibir los gestos del ratón. Al abrirse una página, lee el nombre del sitio (nombre de host) para comprobar si está entre los sitios que ha desactivado o a los que ha limitado los gestos. Solo lee las URL de enlaces e imágenes, el texto de los enlaces, el texto seleccionado y las URL y los títulos de las páginas cuando usted realiza una acción, y únicamente para llevarla a cabo, como abrir una pestaña o copiar. Nada de esto se registra ni se transmite.
+- **Configuración**: los gestos asignados, los ajustes de visualización y los sitios que indique se guardan solo dentro de su navegador. Allí se guardan también los números de identificación de las ventanas, para que “Pantalla completa o restaurar” pueda devolver una ventana a su tamaño anterior. Los números de identificación de las pestañas abiertas en segundo plano se guardan allí hasta que las vea o las cierre, para que “Última pestaña vista” pueda omitir las que aún no ha visto. No se guardan las URL ni los títulos de las pestañas. Todo esto se elimina al desinstalar la extensión.
+- **Terceros**: no se comparten datos con nadie.
+
+Esta traducción la hizo una IA y no la ha revisado ningún hablante nativo.
+
+## Deutsch
+
+jMouse Gesture erfasst, speichert und überträgt keine Nutzerdaten. Die Erweiterung hat keine Funktion, die mit einem externen Server kommuniziert.
+
+- **Seiteninformationen**: Die Erweiterung läuft in den Seiten, die Sie öffnen, damit sie Mausgesten empfangen kann. Beim Öffnen einer Seite liest sie den Namen der Website (Hostname), um ihn mit den Websites abzugleichen, die Sie deaktiviert oder auf die Sie Gesten beschränkt haben. URLs von Links und Bildern, Linktexte, markierten Text sowie URLs und Titel von Seiten liest sie nur, wenn Sie eine Aktion ausführen, und nur für diese Aktion, etwa um einen Tab zu öffnen oder etwas zu kopieren. Nichts davon wird aufgezeichnet oder übertragen.
+- **Einstellungen**: Zugewiesene Gesten, Anzeigeeinstellungen und die von Ihnen eingetragenen Websites werden nur in Ihrem Browser gespeichert. Dort werden auch Kennnummern von Fenstern gespeichert, damit „Vollbild oder wiederherstellen“ ein Fenster auf seine vorherige Größe zurücksetzen kann. Die Kennnummern von im Hintergrund geöffneten Tabs werden dort gespeichert, bis Sie die Tabs ansehen oder schließen, damit „Zuletzt angesehener Tab“ noch nicht angesehene Tabs überspringen kann. URLs und Titel von Tabs werden nicht gespeichert. All dies wird entfernt, wenn Sie die Erweiterung deinstallieren.
+- **Dritte**: Es werden keine Daten an andere weitergegeben.
+
+Diese Übersetzung wurde von einer KI erstellt und nicht von Muttersprachlern geprüft.
+
+## Français
+
+jMouse Gesture ne collecte, ne stocke et ne transmet aucune donnée des utilisateurs. Elle n’a aucune fonction qui communique avec un serveur externe.
+
+- **Informations sur les pages** : l’extension s’exécute dans les pages que vous ouvrez afin de recevoir les gestes de souris. À l’ouverture d’une page, elle lit le nom du site (nom d’hôte) pour le comparer aux sites que vous avez désactivés ou auxquels vous avez limité des gestes. Elle ne lit les URL des liens et des images, le texte des liens, le texte sélectionné ainsi que les URL et les titres des pages que lorsque vous effectuez une action, et uniquement pour l’exécuter, par exemple ouvrir un onglet ou copier. Rien de tout cela n’est enregistré ni transmis.
+- **Paramètres** : les gestes attribués, les paramètres d’affichage et les sites que vous indiquez sont enregistrés uniquement dans votre navigateur. Les numéros d’identification des fenêtres y sont aussi enregistrés pour que « Plein écran ou restaurer » puisse rendre à une fenêtre sa taille précédente. Ceux des onglets ouverts en arrière-plan y sont enregistrés jusqu’à ce que vous les consultiez ou les fermiez, pour que « Dernier onglet consulté » puisse ignorer les onglets pas encore consultés. Les URL et les titres des onglets ne sont pas enregistrés. Tout cela est supprimé lorsque vous désinstallez l’extension.
+- **Tiers** : aucune donnée n’est partagée avec qui que ce soit.
+
+Cette traduction a été faite par une IA et n’a pas été vérifiée par une personne de langue maternelle française.
+
+## Português (Brasil)
+
+O jMouse Gesture não coleta, armazena nem transmite dados do usuário. Ele não tem nenhum recurso que se comunique com um servidor externo.
+
+- **Informações das páginas**: a extensão é executada nas páginas que você abre para poder receber os gestos do mouse. Quando uma página é aberta, ela lê o nome do site (nome do host) para verificar se ele está entre os sites que você desativou ou aos quais limitou gestos. Ela só lê as URLs de links e imagens, o texto dos links, o texto selecionado e as URLs e os títulos das páginas quando você realiza uma ação, e apenas para executá-la, como abrir uma guia ou copiar. Nada disso é registrado nem transmitido.
+- **Configurações**: os gestos atribuídos, as configurações de exibição e os sites que você informa são salvos apenas dentro do seu navegador. Os números de identificação das janelas também são salvos ali, para que “Tela cheia ou restaurar” possa devolver uma janela ao tamanho anterior. Os números de identificação das guias abertas em segundo plano ficam salvos ali até você vê-las ou fechá-las, para que “Última guia vista” possa pular as que você ainda não viu. As URLs e os títulos das guias não são salvos. Tudo isso é removido quando você desinstala a extensão.
+- **Terceiros**: nenhum dado é compartilhado com ninguém.
+
+Esta tradução foi feita por IA e não foi revisada por um falante nativo.
+
 2026-12-30

@@ -2,5 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://jmouse-gesture.junara.dev/</loc></url>
   <url><loc>https://jmouse-gesture.junara.dev/en/</loc></url>
+  <url><loc>https://jmouse-gesture.junara.dev/zh-cn/</loc></url>
+  <url><loc>https://jmouse-gesture.junara.dev/es/</loc></url>
+  <url><loc>https://jmouse-gesture.junara.dev/de/</loc></url>
+  <url><loc>https://jmouse-gesture.junara.dev/fr/</loc></url>
+  <url><loc>https://jmouse-gesture.junara.dev/pt-br/</loc></url>
   <url><loc>https://jmouse-gesture.junara.dev/privacy/</loc></url>
 </urlset>
