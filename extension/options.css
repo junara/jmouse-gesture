@@ -60,6 +60,7 @@ td:first-child input { display: block; }
 td:nth-child(2) { width: 6.25rem; }
 td:last-child { width: 4.375rem; padding-inline-end: 0; text-align: end; }
 td input:not([type=checkbox]), td select { width: 100%; }
+td select + input { margin-block-start: 5px; }
 /* A percentage width lets a column shrink below its longest option, which a select cuts off. */
 td select { min-width: max-content; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -90,6 +91,7 @@ h2 + :is(.options, .buttons) { margin-block-start: 14px; }
 .option img { grid-column: 3; }
 .option .note { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; } /* Its long text must not widen the columns. */
 .buttons { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.presets { margin-bottom: 16px; }
 .danger { color: var(--bad); }
 .primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 #cursor-preview { max-width: 64px; }

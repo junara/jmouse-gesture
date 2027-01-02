@@ -135,6 +135,14 @@ async function activateAudible(tab) {
   await tellMoved(tab, next);
 }
 
+async function toggleGroup(tab) {
+  if (tab.groupId !== -1) return void await chrome.tabs.ungroup(tab.id);
+  const list = await siblings(tab);
+  const near = [list[tab.index - 1], list[tab.index + 1]].find((t) => t && t.groupId !== -1);
+  // Without windowId, Chrome makes the group in the last focused window and moves the tab there.
+  await chrome.tabs.group({ tabIds: [tab.id], ...(near ? { groupId: near.groupId } : { createProperties: { windowId: tab.windowId } }) });
+}
+
 async function toggleMaximized(tab) {
   const win = await chrome.windows.get(tab.windowId);
   await chrome.windows.update(win.id, { state: win.state === 'maximized' ? 'normal' : 'maximized' });
@@ -186,6 +194,7 @@ const TAB_ACTIONS = {
   muteTab: (t) => chrome.tabs.update(t.id, { muted: !t.mutedInfo.muted }),
   audibleTab: (t) => activateAudible(t),
   duplicateTab: (t) => chrome.tabs.duplicate(t.id),
+  groupTab: (t) => toggleGroup(t),
   newWindow: (t) => chrome.windows.create({ incognito: t.incognito }),
   incognito: () => chrome.windows.create({ incognito: true }),
   closeWindow: (t) => chrome.windows.remove(t.windowId),
@@ -282,6 +291,7 @@ const HANDLERS = {
     await (msg.background ? openBehind(tab, msg.url) : openLink(tab, msg.url, true));
   },
   topInfo: (msg, sender) => topInfo(sender.tab),
+  exitPip: (msg, sender) => chrome.tabs.sendMessage(sender.tab.id, { type: 'exitPip' }),
   frames: ({ kind, x, y }, sender) => chrome.tabs.sendMessage(sender.tab.id, { type: 'frame', kind, x, y }),
   dragStart: (msg, sender) => {
     chrome.tabs.sendMessage(sender.tab.id, { type: 'frame', kind: 'drag', from: sender.frameId }).catch(() => {});

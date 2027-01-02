@@ -32,6 +32,11 @@
     <section>
       <h2 id="right-button" tabindex="-1">右ボタンのドラッグ</h2>
       <p class="note">右ボタンを押したままマウスを動かし、離すと、割り当てた操作を実行します。方向を変えるには、矢印のボタンを押します。「対象サイト」を空にすると、すべてのサイトで使えます。「使う」のチェックを外すと、割り当てを消さずに止められます。</p>
+      <p class="note" id="presets-note">基本の10個だけで始めることもできます。次のボタンを押すと、右ボタンのほかの割り当ては、「使う」のチェックが外れますが、消えません。</p>
+      <div class="buttons presets" role="group" aria-describedby="presets-note" aria-label="使うジェスチャーをまとめて選ぶ">
+        <button type="button" id="use-basic">基本の10個だけ使う</button>
+        <button type="button" id="use-defaults">初期設定の44個だけ使う</button>
+      </div>
       <div class="tools">
         <search>
           <div><label for="search">ジェスチャーを探す</label> <input type="search" id="search" autocomplete="off" spellcheck="false"></div>

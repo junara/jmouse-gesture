@@ -20,7 +20,8 @@ const MG = (() => {
     const COPY = say('コピー', 'Copy', '复制', 'Copiar', 'Kopieren', 'Copie', 'Copiar');
     const CHROME_PAGES = say('Chromeのページ', 'Chrome pages', 'Chrome页面', 'Páginas de Chrome', 'Chrome-Seiten', 'Pages de Chrome', 'Páginas do Chrome');
 
-    // where: tab = background.js / scroll = frame where the gesture started / top = top-level page / copy = clipboard
+    // where: tab = background.js / scroll = frame where the gesture started / top = top-level page / copy = clipboard /
+    // video = frame where the gesture started, or the top-level page if that frame has no video / page = the gesture's own url
     const ACTIONS = {
       none: { label: say('何もしない', 'Do nothing', '不执行任何操作', 'No hacer nada', 'Nichts tun', 'Ne rien faire', 'Não fazer nada'), group: OTHER, where: 'none' },
       back: { label: say('戻る', 'Back', '后退', 'Atrás', 'Zurück', 'Page précédente', 'Voltar'), group: NAVIGATION, where: 'tab' },
@@ -28,6 +29,7 @@ const MG = (() => {
       parentUrl: { label: say('URLの1つ上の階層へ', 'Go up one level in the URL', '前往网址的上一级', 'Subir un nivel en la URL', 'Eine URL-Ebene nach oben', 'Remonter d’un niveau dans l’URL', 'Subir um nível na URL'), group: NAVIGATION, where: 'top' },
       prevChapter: { label: say('前の章へ', 'Previous chapter', '上一章', 'Capítulo anterior', 'Vorheriges Kapitel', 'Chapitre précédent', 'Capítulo anterior'), group: NAVIGATION, where: 'top' },
       nextChapter: { label: say('次の章へ', 'Next chapter', '下一章', 'Capítulo siguiente', 'Nächstes Kapitel', 'Chapitre suivant', 'Próximo capítulo'), group: NAVIGATION, where: 'top' },
+      openPage: { label: say('登録したページを開く', 'Open a saved page', '打开指定网页', 'Abrir una página guardada', 'Gespeicherte Seite öffnen', 'Ouvrir une page enregistrée', 'Abrir uma página salva'), group: NAVIGATION, where: 'page' },
       reload: { label: say('再読み込み', 'Reload', '重新加载', 'Volver a cargar', 'Neu laden', 'Actualiser', 'Recarregar'), group: LOADING, where: 'tab' },
       reloadHard: { label: say('キャッシュを使わず再読み込み', 'Reload without cache', '忽略缓存重新加载', 'Volver a cargar sin caché', 'Ohne Cache neu laden', 'Actualiser sans le cache', 'Recarregar sem cache'), group: LOADING, where: 'tab' },
       reloadAll: { label: say('全タブを再読み込み', 'Reload all tabs', '重新加载所有标签页', 'Volver a cargar todas las pestañas', 'Alle Tabs neu laden', 'Actualiser tous les onglets', 'Recarregar todas as guias'), group: LOADING, where: 'tab' },
@@ -53,6 +55,7 @@ const MG = (() => {
       muteTab: { label: say('タブをミュート・解除', 'Mute or unmute tab', '将标签页静音或取消静音', 'Silenciar o activar el sonido de la pestaña', 'Tab stummschalten oder Ton einschalten', 'Couper ou réactiver le son de l’onglet', 'Ativar ou desativar o som da guia'), group: TABS, where: 'tab' },
       audibleTab: { label: say('音が出ているタブ', 'Tab playing sound', '正在播放声音的标签页', 'Pestaña con sonido', 'Tab mit Tonwiedergabe', 'Onglet qui émet du son', 'Guia reproduzindo som'), group: TABS, where: 'tab' },
       duplicateTab: { label: say('タブを複製', 'Duplicate tab', '复制标签页', 'Duplicar pestaña', 'Tab duplizieren', 'Dupliquer l’onglet', 'Duplicar guia'), group: TABS, where: 'tab' },
+      groupTab: { label: say('タブをグループに入れる・外す', 'Group or ungroup tab', '将标签页加入或移出分组', 'Agrupar o desagrupar pestaña', 'Tab gruppieren oder Gruppierung aufheben', 'Grouper ou dégrouper l’onglet', 'Agrupar ou desagrupar guia'), group: TABS, where: 'tab' },
       newWindow: { label: say('新しいウィンドウ', 'New window', '新窗口', 'Nueva ventana', 'Neues Fenster', 'Nouvelle fenêtre', 'Nova janela'), group: WINDOWS, where: 'tab' },
       incognito: { label: say('シークレットウィンドウ', 'Incognito window', '无痕窗口', 'Ventana de incógnito', 'Inkognitofenster', 'Fenêtre de navigation privée', 'Janela anônima'), group: WINDOWS, where: 'tab' },
       closeWindow: { label: say('ウィンドウを閉じる', 'Close window', '关闭窗口', 'Cerrar ventana', 'Fenster schließen', 'Fermer la fenêtre', 'Fechar janela'), group: WINDOWS, where: 'tab', closesMany: true },
@@ -65,6 +68,7 @@ const MG = (() => {
       zoomIn: { label: say('ズームイン', 'Zoom in', '放大', 'Acercar', 'Vergrößern', 'Zoom avant', 'Aumentar zoom'), group: VIEW, where: 'tab' },
       zoomOut: { label: say('ズームアウト', 'Zoom out', '缩小', 'Alejar', 'Verkleinern', 'Zoom arrière', 'Diminuir zoom'), group: VIEW, where: 'tab' },
       zoomReset: { label: say('ズームを元に戻す', 'Reset zoom', '重置缩放', 'Restablecer zoom', 'Zoom zurücksetzen', 'Réinitialiser le zoom', 'Redefinir zoom'), group: VIEW, where: 'tab' },
+      pip: { label: say('動画を小窓で再生・戻す', 'Picture-in-picture on or off', '开启或关闭画中画', 'Activar o desactivar imagen en imagen', 'Bild-in-Bild ein- oder ausschalten', 'Activer ou quitter le mode PIP', 'Ativar ou desativar picture-in-picture'), group: VIEW, where: 'video' },
       viewSource: { label: say('ページのソースを表示', 'View page source', '查看网页源代码', 'Ver código fuente de la página', 'Seitenquelltext anzeigen', 'Afficher le code source de la page', 'Ver código-fonte da página'), group: VIEW, where: 'tab' },
       copyUrl: { label: say('URLをコピー', 'Copy URL', '复制网址', 'Copiar URL', 'URL kopieren', 'Copier l’URL', 'Copiar URL'), group: COPY, where: 'copy' },
       copyTitle: { label: say('タイトルをコピー', 'Copy title', '复制标题', 'Copiar título', 'Titel kopieren', 'Copier le titre', 'Copiar título'), group: COPY, where: 'copy' },
@@ -75,7 +79,10 @@ const MG = (() => {
     };
 
     const DRAG_ACTIONS = {
-      text: { copyText: say('文字をコピー', 'Copy the text', '复制文字', 'Copiar el texto', 'Text kopieren', 'Copier le texte', 'Copiar o texto') },
+      text: {
+        copyText: say('文字をコピー', 'Copy the text', '复制文字', 'Copiar el texto', 'Text kopieren', 'Copier le texte', 'Copiar o texto'),
+        copyQuote: say('文字を出典つきでコピー', 'Copy the text with its source', '复制文字并附上出处', 'Copiar el texto con su fuente', 'Text mit Quelle kopieren', 'Copier le texte avec sa source', 'Copiar o texto com a fonte'),
+      },
       link: {
         openFront: say('新しいタブで開いて切り替える', 'Open in a new tab and switch to it', '在新标签页中打开并切换', 'Abrir en una pestaña nueva y cambiar a ella', 'In neuem Tab öffnen und dorthin wechseln', 'Ouvrir dans un nouvel onglet et y accéder', 'Abrir em uma nova guia e ir para ela'),
         openBack: say('新しいタブを背面で開く', 'Open in a background tab', '在后台标签页中打开', 'Abrir en una pestaña en segundo plano', 'In einem Hintergrundtab öffnen', 'Ouvrir dans un onglet en arrière-plan', 'Abrir em uma guia em segundo plano'),
@@ -134,6 +141,10 @@ const MG = (() => {
     cursor: { enabled: false, image: '' },
   };
 
+  const MAX_GESTURES = 300;
+  const BASIC_DIRS = ['L', 'R', 'U', 'D', 'UD', 'DR', 'DL', 'LU', 'RU', 'LDR'];
+  const BASIC = DEFAULTS.gestures.filter((x) => BASIC_DIRS.includes(x.dirs));
+
   function normalizeSite(text) {
     let s = String(text).trim().toLowerCase();
     if (!s) return '';
@@ -146,6 +157,28 @@ const MG = (() => {
     }
   }
 
+  function pageUrl(text) {
+    const s = typeof text === 'string' ? text.trim() : '';
+    // mailto: and the like would otherwise become a user name. In localhost:3000, a digit follows the colon.
+    if (!s || /^[a-z][a-z0-9+.-]*:(?!\/\/|\d)/i.test(s)) return '';
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : 'https://' + s);
+      return /^https?:$/.test(url.protocol) && !url.host.includes('%') && url.href.length <= 2000 ? url.href : ''; // Chrome turns a space in the host into %20.
+    } catch {
+      return '';
+    }
+  }
+
+  function gestureLabel({ action, url }) {
+    const { label } = ACTIONS[action];
+    if (action !== 'openPage' || !url) return label;
+    const { host, pathname } = new URL(url);
+    let page = host + pathname.replace(/\/$/, '');
+    try { page = decodeURI(page); } catch {}
+    if (page.length > 40) page = page.slice(0, 39) + '…';
+    return label + say(`(${page})`, ` (${page})`, `（${page}）`, ` (${page})`, ` (${page})`, ` (${page})`, ` (${page})`);
+  }
+
   const siteMatches = (host, sites) => sites.some((s) => host === s || host.endsWith('.' + s));
 
   const validDirs = (v) => typeof v === 'string' && /^[LRUD]{1,8}$/.test(v) && !/(.)\1/.test(v);
@@ -153,6 +186,8 @@ const MG = (() => {
   const bool = (v, def) => (typeof v === 'boolean' ? v : def);
   const num = (v, min, max, def) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
   const act = (v, def) => (typeof v === 'string' && Object.hasOwn(ACTIONS, v) ? v : def);
+  // A wheel or button combination has no place for a url.
+  const comboAct = (v, def) => (v === 'openPage' ? def : act(v, def));
   const siteList = (v) => (Array.isArray(v) ? [...new Set(v.slice(0, 500).map(normalizeSite).filter(Boolean))] : []);
 
   function sanitize(raw) {
@@ -162,12 +197,12 @@ const MG = (() => {
     if (typeof r.language === 'string' && Object.hasOwn(LANGS, r.language)) out.language = r.language;
 
     if (Array.isArray(r.gestures)) {
-      out.gestures = r.gestures.slice(0, 300).map(obj)
+      out.gestures = r.gestures.slice(0, MAX_GESTURES).map(obj)
         .filter((x) => validDirs(x.dirs) && act(x.action, null))
-        .map((x) => ({ enabled: bool(x.enabled, true), dirs: x.dirs, action: x.action, sites: siteList(x.sites), limited: Array.isArray(x.sites) && x.sites.length > 0 }))
+        .map((x) => ({ enabled: bool(x.enabled, true), dirs: x.dirs, action: x.action, sites: siteList(x.sites), limited: Array.isArray(x.sites) && x.sites.length > 0, url: x.action === 'openPage' ? pageUrl(x.url) : null }))
         // If none of the sites is readable, drop the gesture instead of widening it to all sites.
-        .filter((x) => !x.limited || x.sites.length)
-        .map(({ enabled, dirs, action, sites }) => ({ enabled, dirs, action, sites }));
+        .filter((x) => (!x.limited || x.sites.length) && x.url !== '')
+        .map(({ enabled, dirs, action, sites, url }) => ({ enabled, dirs, action, sites, ...(url && { url }) }));
     }
     for (const kind of Object.keys(DRAG_ACTIONS)) {
       const list = obj(r.drag)[kind];
@@ -183,10 +218,10 @@ const MG = (() => {
       const k = obj(obj(r.rocker)[side]);
       out.wheel[side] = {
         enabled: bool(w.enabled, D.wheel[side].enabled),
-        up: act(w.up, D.wheel[side].up),
-        down: act(w.down, D.wheel[side].down),
+        up: comboAct(w.up, D.wheel[side].up),
+        down: comboAct(w.down, D.wheel[side].down),
       };
-      out.rocker[side] = { enabled: bool(k.enabled, D.rocker[side].enabled), action: act(k.action, D.rocker[side].action) };
+      out.rocker[side] = { enabled: bool(k.enabled, D.rocker[side].enabled), action: comboAct(k.action, D.rocker[side].action) };
     }
     const s = obj(r.scroll);
     out.scroll = {
@@ -276,6 +311,6 @@ const MG = (() => {
     get lang() { return lang; },
     get ACTIONS() { return ACTIONS; },
     get DRAG_ACTIONS() { return DRAG_ACTIONS; },
-    useLanguage, say, quote, DEFAULTS, sanitize, normalizeSite, siteMatches, duplicateGestures, findGesture, nextGestures, Recognizer, arrows,
+    useLanguage, say, quote, DEFAULTS, BASIC, MAX_GESTURES, sanitize, normalizeSite, pageUrl, gestureLabel, siteMatches, duplicateGestures, findGesture, nextGestures, Recognizer, arrows,
   };
 })();

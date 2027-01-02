@@ -173,8 +173,8 @@ function changed() {
   }, 300);
 }
 
-function actionSelect(select, value) {
-  const groups = Map.groupBy(Object.entries(MG.ACTIONS), ([, a]) => a.group);
+function actionSelect(select, value, actions = Object.entries(MG.ACTIONS)) {
+  const groups = Map.groupBy(actions, ([, a]) => a.group);
   select.replaceChildren(...[...groups].map(([name, items]) => {
     const group = document.createElement('optgroup');
     group.label = name;
@@ -212,7 +212,7 @@ function languageSelect(select, value) {
 const kindName = (kind) => ({ gestures: say('右ボタン', 'Right button', '右键', 'Botón derecho', 'Rechte Taste', 'Bouton droit', 'Botão direito'), text: say('文字', 'Text', '文字', 'Texto', 'Text', 'Texte', 'Texto'), link: say('リンク', 'Links', '链接', 'Enlaces', 'Links', 'Liens', 'Links'), image: say('画像', 'Images', '图片', 'Imágenes', 'Bilder', 'Images', 'Imagens') })[kind];
 const dirName = (dir) => ({ L: say('左', 'left', '左', 'izquierda', 'links', 'gauche', 'esquerda'), R: say('右', 'right', '右', 'derecha', 'rechts', 'droite', 'direita'), U: say('上', 'up', '上', 'arriba', 'oben', 'haut', 'cima'), D: say('下', 'down', '下', 'abajo', 'unten', 'bas', 'baixo') })[dir];
 const dirNames = (dirs, separator = say('、', ', ', '、', ', ', ', ', ', ', ', ')) => [...dirs].map((c) => dirName(c)).join(separator);
-const actionLabel = (kind, item) => (kind === 'gestures' ? MG.ACTIONS[item.action].label : MG.DRAG_ACTIONS[kind][item.action]);
+const actionLabel = (kind, item) => (kind === 'gestures' ? MG.gestureLabel(item) : MG.DRAG_ACTIONS[kind][item.action]);
 const actionName = (kind, item) => quote(actionLabel(kind, item));
 const rowName = (kind, item) => [kindName(kind), dirNames(item.dirs), ...(item.sites ?? [])].join(' ');
 
@@ -251,10 +251,38 @@ function row(kind, item) {
   kindActions(select, kind, item.action);
   select.addEventListener('change', () => {
     item.action = select.value;
+    showAddress();
     if (kind === 'gestures') tellCount();
     changed();
   });
   cell(select);
+
+  let address = null;
+  function showAddress() {
+    if (item.action !== 'openPage') {
+      address?.remove();
+      address = null;
+    }
+    if (item.action !== 'openPage' || address) return;
+    const wrong = () => say('開くページのURLを、https://から書いてください。長すぎるURLは使えません。', 'Enter the URL of the page to open, starting with https://. Very long URLs cannot be used.', '请填写要打开的网页的网址，以https://开头。网址不能过长。', 'Escriba la URL de la página que se abrirá, empezando por https://. No se admiten URL demasiado largas.', 'Geben Sie die URL der Seite ein, die geöffnet werden soll, beginnend mit https://. Zu lange URLs sind nicht möglich.', 'Saisissez l’URL de la page à ouvrir, en commençant par https://. Les URL trop longues ne sont pas acceptées.', 'Digite a URL da página a ser aberta, começando com https://. URLs longas demais não são aceitas.');
+    address = document.createElement('input');
+    address.inputMode = 'url';
+    address.placeholder = say('ページのURL', 'Page URL', '网页的网址', 'URL de la página', 'URL der Seite', 'URL de la page', 'URL da página');
+    address.autocomplete = 'off';
+    address.spellcheck = false;
+    address.value = item.url ?? '';
+    if (!item.url) markError(address, wrong());
+    address.addEventListener('change', () => {
+      const url = MG.pageUrl(address.value);
+      if (!url) return invalid(address, wrong());
+      markError(address, '');
+      item.url = url;
+      address.value = url;
+      changed();
+    });
+    select.after(address);
+    nameControls();
+  }
 
   let sites = null;
   if (kind === 'gestures') {
@@ -321,10 +349,12 @@ function row(kind, item) {
     use.ariaLabel = `${say('使う', 'Use', '使用', 'Usar', 'Aktiv', 'Utiliser', 'Usar')} ${name}`;
     dirs.ariaLabel = `${dirs.textContent} ${name}`;
     select.ariaLabel = `${say('操作', 'Action', '操作', 'Acción', 'Aktion', 'Action', 'Ação')} ${name}`;
+    if (address) address.ariaLabel = `${say('開くページのURL', 'URL to open', '要打开的网址', 'URL que se abrirá', 'Zu öffnende URL', 'URL à ouvrir', 'URL a abrir')} ${name}`;
     if (sites) sites.ariaLabel = `${say('対象サイト', 'Sites', '网站', 'Sitios', 'Websites', 'Sites', 'Sites')} ${name}`;
     del.ariaLabel = `${del.textContent} ${name}`;
   }
   nameControls();
+  showAddress();
   return tr;
 }
 
@@ -398,7 +428,7 @@ function render() {
     const value = getPath(el.dataset.path);
     if (el.type === 'checkbox') el.checked = value;
     else if (el.id === 'language') languageSelect(el, value);
-    else if (el.localName === 'select') actionSelect(el, value);
+    else if (el.localName === 'select') actionSelect(el, value, Object.entries(MG.ACTIONS).filter(([id]) => id !== 'openPage'));
     else el.value = value;
   }
   filterSelect($('#filter'));
@@ -431,6 +461,33 @@ function replaceSettings(next) {
     $('h1').focus({ preventScroll: true });
   });
 }
+
+function useOnly(chosen) {
+  const before = settings.gestures;
+  const storedBefore = stored;
+  const body = $('#gestures tbody');
+  const rows = [...body.rows];
+  const isChosen = (x) => !x.sites.length && chosen.some((c) => c.dirs === x.dirs && c.action === x.action);
+  const next = [...structuredClone(chosen), ...before.filter((x) => !isChosen(x)).map((x) => ({ ...x, enabled: false }))];
+  const max = MG.MAX_GESTURES;
+  if (next.length > max) {
+    status(say(`割り当てが${max}件を超えるため、切り替えられません。使わない割り当てを削除してください。`, `Cannot switch because there would be more than ${max} gestures. Delete gestures you do not use.`, `手势将超过${max}个，无法切换。请删除不使用的手势。`, `No se puede cambiar porque habría más de ${max} gestos. Elimine los que no use.`, `Wechsel nicht möglich, da es mehr als ${max} Gesten wären. Löschen Sie Gesten, die Sie nicht verwenden.`, `Changement impossible, car il y aurait plus de ${max} gestes. Supprimez ceux que vous n’utilisez pas.`, `Não é possível alternar, pois haveria mais de ${max} gestos. Exclua os que você não usa.`), true);
+    return;
+  }
+  settings.gestures = next;
+  body.replaceChildren(...settings.gestures.map((item) => row('gestures', item)));
+  changed();
+  filterGestures();
+  offerUndo(() => {
+    settings.gestures = before;
+    body.replaceChildren(...rows);
+    filterGestures();
+    changedBack(storedBefore);
+    $('h1').focus({ preventScroll: true });
+  });
+}
+$('#use-basic').addEventListener('click', () => useOnly(MG.BASIC));
+$('#use-defaults').addEventListener('click', () => useOnly(MG.DEFAULTS.gestures));
 
 function renderCursor() {
   const { image, enabled } = settings.cursor;
@@ -621,7 +678,7 @@ $('#cursor-size').addEventListener('change', () => {
 });
 
 $('#export').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(MG.sanitize(settings), null, 2)], { type: 'application/json' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: 'jmouse-gesture-settings.json' });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);

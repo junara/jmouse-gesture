@@ -131,7 +131,7 @@
         return el;
       };
       this.list.textContent = '';
-      this.list.append(...shown.map((x) => line(MG.arrows(x.dirs.slice(dirs.length)), MG.ACTIONS[x.action].label)));
+      this.list.append(...shown.map((x) => line(MG.arrows(x.dirs.slice(dirs.length)), MG.gestureLabel(x))));
       const rest = next.length - shown.length;
       if (rest) {
         const more = line(say(`ほか${rest}件`, `${rest} more`, `还有${rest}项`, `${rest} más`, `${rest} weitere`, `${rest} de plus`, `mais ${rest}`));
@@ -338,15 +338,63 @@
     return copy(markdown, say('リンク', 'link', '链接', 'enlace', 'Link', 'lien', 'link'), `<a href="${html(url)}">${html(name)}</a>`);
   }
 
-  const pageInfo = () => ({ url: location.href, title: document.title, host });
+  const videosIn = (root) => [...root.querySelectorAll('*')].flatMap((el) => (el.localName === 'video' ? [el] : el.shadowRoot ? videosIn(el.shadowRoot) : []));
 
-  async function run(action, from) {
+  function findVideo(at) {
+    const under = (r) => !!at && at.x >= r.left && at.x < r.right && at.y >= r.top && at.y < r.bottom;
+    const [best] = videosIn(document).map((video) => ({ video, r: video.getBoundingClientRect() }))
+      .filter(({ r }) => r.width && r.height)
+      .map(({ video, r }) => ({ video, rank: [under(r), !video.paused, r.width * r.height] }))
+      .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2]);
+    return best?.video;
+  }
+
+  async function exitPip() {
+    if (!document.pictureInPictureElement) return false;
+    await document.exitPictureInPicture();
+    return true;
+  }
+
+  async function togglePip(at) {
+    try {
+      // Each frame knows only its own video in the small window.
+      if (await exitPip() || (await send({ type: 'exitPip' })).value) return;
+      const video = findVideo(at);
+      if (video) return void await video.requestPictureInPicture();
+    } catch (error) {
+      if (error.name === 'NotAllowedError') return overlay.toast(say('小窓にできませんでした。ボタンを押してから5秒以内に離してください', 'Could not start picture-in-picture. Release the button within 5 seconds of pressing it', '无法开启画中画。请在按下按键后5秒内松开', 'No se pudo activar la imagen en imagen. Suelte el botón antes de 5 segundos', 'Bild-in-Bild nicht möglich. Lassen Sie die Taste innerhalb von 5 Sekunden nach dem Drücken los', 'Mode PIP impossible. Relâchez le bouton moins de 5 secondes après avoir appuyé', 'Não foi possível ativar o picture-in-picture. Solte o botão em até 5 segundos'));
+      return overlay.toast(say('この動画は小窓にできません', 'This video cannot be shown in picture-in-picture', '此视频无法以画中画显示', 'Este vídeo no se puede ver en imagen en imagen', 'Dieses Video kann nicht als Bild-in-Bild angezeigt werden', 'Cette vidéo ne peut pas être affichée en mode PIP', 'Este vídeo não pode ser exibido em picture-in-picture'));
+    }
+    if (!isTop) send({ type: 'top', action: 'pip' });
+    else overlay.toast(say('動画が見つかりません。動画の上から描き始めてください', 'No video found. Start the gesture on the video', '未找到视频。请从视频上开始绘制手势', 'No se encontró ningún vídeo. Empiece el gesto sobre el vídeo', 'Kein Video gefunden. Beginnen Sie die Geste auf dem Video', 'Aucune vidéo trouvée. Commencez le geste sur la vidéo', 'Nenhum vídeo encontrado. Comece o gesto sobre o vídeo'), 2500);
+  }
+
+  const pageInfo = () => ({ url: location.href, title: document.title, host });
+  const topPage = async () => (isTop ? pageInfo() : (await send({ type: 'topInfo' })).value);
+  const toastNotCopied = () => overlay.toast(say('コピーできませんでした', 'Could not copy', '无法复制', 'No se pudo copiar', 'Kopieren nicht möglich', 'Copie impossible', 'Não foi possível copiar'));
+
+  async function copyQuote(text) {
+    const info = await topPage();
+    if (!info) return toastNotCopied();
+    const source = [info.title.replace(/\s+/g, ' ').trim(), info.url].filter(Boolean).join('\n');
+    return copy(`${text.trim()}\n\n${source}`, say('文字と出典', 'text and its source', '文字和出处', 'texto y fuente', 'Text und Quelle', 'texte et source', 'texto e fonte'));
+  }
+
+  async function openTab(url, background) {
+    const res = await send({ type: 'open', url, background });
+    if (!res.ok) overlay.toast(say('このリンクは開けません', 'This link cannot be opened', '无法打开此链接', 'No se puede abrir este enlace', 'Dieser Link kann nicht geöffnet werden', 'Impossible d’ouvrir ce lien', 'Não é possível abrir este link'));
+  }
+
+  const pointOf = (e) => ({ x: e.clientX, y: e.clientY });
+
+  async function run(action, from, at) {
     const where = MG.ACTIONS[action].where;
     if (where === 'scroll') return scrollAction(action, from);
     if (where === 'top') return isTop ? topAction(action) : void send({ type: 'top', action });
+    if (where === 'video') return togglePip(at);
     if (where === 'copy') {
-      const info = isTop ? pageInfo() : (await send({ type: 'topInfo' })).value;
-      if (!info) return overlay.toast(say('コピーできませんでした', 'Could not copy', '无法复制', 'No se pudo copiar', 'Kopieren nicht möglich', 'Copie impossible', 'Não foi possível copiar'));
+      const info = await topPage();
+      if (!info) return toastNotCopied();
       if (action === 'copyLink') return copyLink(info);
       return action === 'copyUrl' ? copy(info.url, 'URL') : copy(info.title, say('タイトル', 'title', '标题', 'título', 'Titel', 'titre', 'título'));
     }
@@ -544,7 +592,7 @@
       blockClick = true;
       rightDownHere ||= e.button === 2;
       if (e.button === 0) leftDown = null;
-      run(rocker.action, targetOf(e));
+      run(rocker.action, targetOf(e), pointOf(e));
       return;
     }
     if (e.button === 0) {
@@ -661,9 +709,10 @@
     show();
   }
 
-  function actionText(action) {
+  function actionText(hit) {
+    const { action } = hit;
     const n = gesture.closing?.action === action ? gesture.closing.tabs : null;
-    return MG.ACTIONS[action].label + (n === null ? '' : say(`(タブ${n}件)`, ` (tabs: ${n})`, `（标签页：${n}）`, ` (pestañas: ${n})`, ` (Tabs: ${n})`, ` (onglets : ${n})`, ` (guias: ${n})`));
+    return MG.gestureLabel(hit) + (n === null ? '' : say(`(タブ${n}件)`, ` (tabs: ${n})`, `（标签页：${n}）`, ` (pestañas: ${n})`, ` (Tabs: ${n})`, ` (onglets : ${n})`, ` (guias: ${n})`));
   }
 
   function show() {
@@ -672,7 +721,7 @@
     const hit = MG.findGesture(settings.gestures, rec.dirs, host);
     const many = !!hit && !!MG.ACTIONS[hit.action].closesMany;
     overlay.draw(rec.points);
-    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? actionText(hit.action) : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`, many);
+    overlay.label(`${MG.arrows(rec.dirs)}  ${hit ? actionText(hit) : say('割り当てなし', 'Not assigned', '未分配', 'Sin asignar', 'Nicht zugewiesen', 'Non attribué', 'Não atribuído')}`, many);
     overlay.guide(rec.dirs, guide && !broken && settings.ui.guide ? MG.nextGestures(settings.gestures, rec.dirs, host) : []);
     if (many && settings.ui.label && gesture.closing?.action !== hit.action) countClosing(hit.action);
   }
@@ -717,7 +766,8 @@
     endGesture();
     if (!rec.dirs) return;
     const hit = MG.findGesture(settings.gestures, rec.dirs, host);
-    if (hit) run(hit.action, from);
+    if (hit?.action === 'openPage') openTab(hit.url, false);
+    else if (hit) run(hit.action, from, rec.points[0]);
   }
 
   function onMouseUp(e) {
@@ -808,7 +858,7 @@
       lastWheel = e.timeStamp;
       // Otherwise a gesture started in another frame would also run on release.
       if (right) tellFrames('cancel');
-      run(e.deltaY < 0 ? cfg.up : cfg.down, targetOf(e));
+      run(e.deltaY < 0 ? cfg.up : cfg.down, targetOf(e), pointOf(e));
     }
     return true;
   }
@@ -1056,9 +1106,9 @@
     if (d.rec.dirs && dragLost(d)) return toastLost();
     if (!hit) return;
     if (hit.action === 'copyText') return copy(d.text, say('文字', 'text', '文字', 'texto', 'Text', 'texte', 'texto'));
+    if (hit.action === 'copyQuote') return copyQuote(d.text);
     if (hit.action === 'copyUrl') return copy(d.url, 'URL');
-    const res = await send({ type: 'open', url: d.url, background: hit.action === 'openBack' });
-    if (!res.ok) overlay.toast(say('このリンクは開けません', 'This link cannot be opened', '无法打开此链接', 'No se puede abrir este enlace', 'Dieser Link kann nicht geöffnet werden', 'Impossible d’ouvrir ce lien', 'Não é possível abrir este link'));
+    return openTab(d.url, hit.action === 'openBack');
   }
 
   let smoothOn = false;
@@ -1134,6 +1184,10 @@
     if (msg.type === 'settings') apply(msg.settings);
     else if (msg.type === 'frame') onFrameMessage(msg);
     else if (msg.type === 'info') reply(pageInfo());
+    else if (msg.type === 'exitPip' && document.pictureInPictureElement) {
+      exitPip().then(reply, () => reply(false));
+      return true; // Keeps the channel open for the reply.
+    }
     else if (msg.type === 'run' && settings) run(msg.action, document.activeElement?.localName === 'iframe' ? document.activeElement : document.body);
   }
 
