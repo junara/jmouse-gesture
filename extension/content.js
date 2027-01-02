@@ -7,7 +7,9 @@
   const host = (() => {
     try {
       const origins = location.ancestorOrigins;
-      return isTop || !origins.length ? location.hostname : new URL(origins[origins.length - 1]).hostname;
+      // Windows opened as about:blank have no hostname but take the origin of the page that opened them.
+      if (isTop || !origins.length) return location.hostname || new URL(origin).hostname;
+      return new URL(origins[origins.length - 1]).hostname;
     } catch {
       return '';
     }
@@ -336,7 +338,7 @@
     return copy(markdown, say('リンク', 'link', '链接', 'enlace', 'Link', 'lien', 'link'), `<a href="${html(url)}">${html(name)}</a>`);
   }
 
-  const pageInfo = () => ({ url: location.href, title: document.title });
+  const pageInfo = () => ({ url: location.href, title: document.title, host });
 
   async function run(action, from) {
     const where = MG.ACTIONS[action].where;
@@ -387,6 +389,9 @@
   let pointerId = null;
   let captured = null;
 
+  // Chrome sends pointerdown but no mouse events to disabled form controls. Other content of a disabled fieldset gets both.
+  const onDisabled = (e) => !!(targetOf(e) instanceof Element && targetOf(e).closest(':disabled:not(fieldset)'));
+
   function onPointerDown(e) {
     if (!e.isTrusted || e.pointerType !== 'mouse') return;
     pointerId = e.pointerId;
@@ -394,15 +399,19 @@
     // pointerdown fires only when no other button is held, so any earlier combination is over. mousedown may not follow
     // if the page cancels pointerdown.
     blockClick = false;
+    if (e.button === 2 && onDisabled(e)) onMouseDown(e);
   }
 
   function onPointerEnd(e) {
     if (!e.isTrusted || e.pointerType !== 'mouse') return;
     pointerHere = false;
     pointerUpAt = e.timeStamp;
+    if (e.type === 'pointerup' && e.button === 2 && onDisabled(e)) onMouseUp(e);
   }
 
   function capturePointer(e) {
+    // Capturing now would open the menu for the whole page instead of the control. onPointerMove captures later.
+    if (onDisabled(e)) return;
     if (e.composedPath().some((n) => n instanceof Element && n.hasPointerCapture(pointerId))) return;
     try {
       targetOf(e).setPointerCapture(pointerId);
@@ -410,12 +419,16 @@
     } catch { /* The 'enter' message from the other frame cancels the gesture. */ }
   }
 
-  function onLostCapture(e) {
-    if (!e.isTrusted || !gesture || !(e.buttons & 2) || gesture.from.isConnected) return;
+  function captureByPage(e) {
     try {
       document.documentElement.setPointerCapture(e.pointerId);
       captured = document.documentElement;
     } catch {}
+  }
+
+  function onLostCapture(e) {
+    if (!e.isTrusted || !gesture || !(e.buttons & 2) || gesture.from.isConnected) return;
+    captureByPage(e);
   }
 
   function releasePointer() {
@@ -585,7 +598,9 @@
       if (jump && wasLost(p.timeStamp - lastMove.time, jump, points.length > 0) && gesture) gesture.broken = true;
       if (jump || !lastMove) lastMove = { x: p.clientX, y: p.clientY, time: p.timeStamp };
     }
-    if (gesture) moves.push(...points);
+    if (!gesture) return;
+    moves.push(...points);
+    if (onDisabled(e)) captureByPage(e);
   }
 
   function checkBeat() {
@@ -1105,8 +1120,15 @@
     ['dragend', onDragEnd, true],
     ['wheel', onPassiveWheel, { capture: true, passive: true }],
     ['blur', () => endGesture(), false],
-    ['pageshow', (e) => e.persisted && load(), false],
+    ['pageshow', onPageShow, false],
   ];
+
+  // A page kept in the back/forward cache still has the buttons that were held when the user left it.
+  function onPageShow(e) {
+    if (!e.persisted) return;
+    cancelAll();
+    load();
+  }
 
   function onMessage(msg, sender, reply) {
     if (msg.type === 'settings') apply(msg.settings);

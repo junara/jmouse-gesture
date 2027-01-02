@@ -25,7 +25,7 @@ const MG = (() => {
       none: { label: say('何もしない', 'Do nothing', '不执行任何操作', 'No hacer nada', 'Nichts tun', 'Ne rien faire', 'Não fazer nada'), group: OTHER, where: 'none' },
       back: { label: say('戻る', 'Back', '后退', 'Atrás', 'Zurück', 'Page précédente', 'Voltar'), group: NAVIGATION, where: 'tab' },
       forward: { label: say('進む', 'Forward', '前进', 'Adelante', 'Vorwärts', 'Page suivante', 'Avançar'), group: NAVIGATION, where: 'tab' },
-      parentUrl: { label: say('親URLへ', 'Go to parent URL', '前往上一级网址', 'Ir a la URL superior', 'Zur übergeordneten URL', 'Aller à l’URL parente', 'Ir para a URL superior'), group: NAVIGATION, where: 'top' },
+      parentUrl: { label: say('URLの1つ上の階層へ', 'Go up one level in the URL', '前往网址的上一级', 'Subir un nivel en la URL', 'Eine URL-Ebene nach oben', 'Remonter d’un niveau dans l’URL', 'Subir um nível na URL'), group: NAVIGATION, where: 'top' },
       prevChapter: { label: say('前の章へ', 'Previous chapter', '上一章', 'Capítulo anterior', 'Vorheriges Kapitel', 'Chapitre précédent', 'Capítulo anterior'), group: NAVIGATION, where: 'top' },
       nextChapter: { label: say('次の章へ', 'Next chapter', '下一章', 'Capítulo siguiente', 'Nächstes Kapitel', 'Chapitre suivant', 'Próximo capítulo'), group: NAVIGATION, where: 'top' },
       reload: { label: say('再読み込み', 'Reload', '重新加载', 'Volver a cargar', 'Neu laden', 'Actualiser', 'Recarregar'), group: LOADING, where: 'tab' },

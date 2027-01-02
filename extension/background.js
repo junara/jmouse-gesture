@@ -43,7 +43,9 @@ async function saveSettings(raw) {
   cached = next;
   if (MG.useLanguage(next.language)) showTitle();
   const tabs = await chrome.tabs.query({});
-  await Promise.allSettled(tabs.map((t) => chrome.tabs.sendMessage(t.id, { type: 'settings', settings: next })));
+  const told = Promise.allSettled(tabs.map((t) => chrome.tabs.sendMessage(t.id, { type: 'settings', settings: next })));
+  // A tab showing a dialog such as alert() doesn't answer until the dialog is closed.
+  await Promise.race([told, new Promise((r) => setTimeout(r, 300))]);
   return next;
 }
 
@@ -84,6 +86,11 @@ const CLOSING = {
 const closeTabs = async (list) => chrome.tabs.remove((await list).map((t) => t.id));
 const openNext = (tab, url, active, index = tab.index + 1) =>
   chrome.tabs.create({ url, active, windowId: tab.windowId, index, openerTabId: tab.id });
+async function openLink(tab, url, active, index) {
+  const made = await openNext(tab, url, active, index);
+  // At the edge of a group, the index alone does not put the tab in the group.
+  if (tab.groupId !== -1) await chrome.tabs.group({ groupId: tab.groupId, tabIds: [made.id] });
+}
 // Matches where Chrome puts a Ctrl+clicked link: after the tabs already opened from this one, in the same group. Tabs
 // opened from a pinned tab go after all pinned tabs.
 async function openBehind(tab, url) {
@@ -92,9 +99,7 @@ async function openBehind(tab, url) {
   const family = new Set([tab, ...(tab.pinned ? pinned : [])].map((t) => t.id));
   let index = tab.pinned ? pinned.length : tab.index + 1;
   for (let t; (t = list[index]) && family.has(t.openerTabId) && t.groupId === tab.groupId; index++) family.add(t.id);
-  const made = await openNext(tab, url, false, index);
-  // At the edge of a group, the index alone does not put the tab in the group.
-  if (tab.groupId !== -1) await chrome.tabs.group({ groupId: tab.groupId, tabIds: [made.id] });
+  await openLink(tab, url, false, index);
 }
 const topInfo = (tab) => chrome.tabs.sendMessage(tab.id, { type: 'info' }, { frameId: 0 });
 
@@ -274,7 +279,7 @@ const HANDLERS = {
   open: async (msg, sender) => {
     if (!openable(msg.url)) throw new Error('unsupported url');
     const tab = await chrome.tabs.get(sender.tab.id);
-    await (msg.background ? openBehind(tab, msg.url) : openNext(tab, msg.url, true));
+    await (msg.background ? openBehind(tab, msg.url) : openLink(tab, msg.url, true));
   },
   topInfo: (msg, sender) => topInfo(sender.tab),
   frames: ({ kind, x, y }, sender) => chrome.tabs.sendMessage(sender.tab.id, { type: 'frame', kind, x, y }),

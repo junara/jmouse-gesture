@@ -31,42 +31,44 @@
   <main>
     <section>
       <h2 id="right-button" tabindex="-1">右ボタンのドラッグ</h2>
-      <p class="note">右ボタンを押したまま動かし、離すと実行します。矢印のボタンを押すと、方向を変更できます。対象サイトが空なら、すべてのサイトで使えます。「使う」を外すと、割り当てを残したまま止められます。</p>
-      <search>
-        <label for="search">ジェスチャーを探す</label>
-        <input type="search" id="search" autocomplete="off" spellcheck="false">
-        <span id="search-count"></span>
-        <span id="search-told" class="unseen" role="status"></span>
-      </search>
+      <p class="note">右ボタンを押したままマウスを動かし、離すと、割り当てた操作を実行します。方向を変えるには、矢印のボタンを押します。「対象サイト」を空にすると、すべてのサイトで使えます。「使う」のチェックを外すと、割り当てを消さずに止められます。</p>
+      <div class="tools">
+        <search>
+          <div><label for="search">ジェスチャーを探す</label> <input type="search" id="search" autocomplete="off" spellcheck="false"></div>
+          <div><label for="filter">表示する割り当て</label> <select id="filter" autocomplete="off"><option value="">すべて</option><option value="enabled">使っているもの</option></select></div>
+          <span id="search-count"></span>
+          <span id="search-told" class="unseen" role="status"></span>
+        </search>
+        <button type="button" data-add="gestures">ジェスチャーを追加</button>
+      </div>
       <table id="gestures" aria-labelledby="right-button">
-        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">動作</th><th scope="col">対象サイト</th><td></td></tr></thead>
+        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">操作</th><th scope="col">対象サイト</th><td></td></tr></thead>
         <tbody></tbody>
       </table>
       <div id="unassigned" hidden>
         <h3 id="unassigned-title">まだ割り当てていない操作</h3>
         <div class="free"></div>
       </div>
-      <button type="button" data-add="gestures">ジェスチャーを追加</button>
     </section>
 
     <section>
       <h2 id="left-button" tabindex="-1">左ボタンのドラッグ</h2>
-      <p class="note">選択した文字、リンク、画像をドラッグして離すと実行します。矢印のボタンを押すと、方向を変更できます。「使う」を外すと、割り当てを残したまま止められます。</p>
+      <p class="note">選択した文字、リンク、画像をドラッグして離すと、割り当てた操作を実行します。方向を変えるには、矢印のボタンを押します。「使う」のチェックを外すと、割り当てを消さずに止められます。</p>
       <h3 id="drag-text-title">文字</h3>
       <table id="drag-text" aria-labelledby="drag-text-title">
-        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">動作</th><td></td></tr></thead>
+        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">操作</th><td></td></tr></thead>
         <tbody></tbody>
       </table>
       <button type="button" data-add="text">文字の操作を追加</button>
       <h3 id="drag-link-title">リンク</h3>
       <table id="drag-link" aria-labelledby="drag-link-title">
-        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">動作</th><td></td></tr></thead>
+        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">操作</th><td></td></tr></thead>
         <tbody></tbody>
       </table>
       <button type="button" data-add="link">リンクの操作を追加</button>
       <h3 id="drag-image-title">画像</h3>
       <table id="drag-image" aria-labelledby="drag-image-title">
-        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">動作</th><td></td></tr></thead>
+        <thead><tr><th scope="col">使う</th><th scope="col">方向</th><th scope="col">操作</th><td></td></tr></thead>
         <tbody></tbody>
       </table>
       <button type="button" data-add="image">画像の操作を追加</button>
@@ -87,11 +89,11 @@
         </div>
         <div class="option">
           <label for="rocker.right.enabled" class="check"><input type="checkbox" id="rocker.right.enabled" data-path="rocker.right.enabled"> <span id="rocker-right">右ボタンを押しながら左クリック</span></label>
-          <label for="rocker.right.action"><span id="rocker-right-action">動作</span> <select id="rocker.right.action" data-path="rocker.right.action" aria-labelledby="rocker-right rocker-right-action"></select></label>
+          <label for="rocker.right.action"><span id="rocker-right-action">操作</span> <select id="rocker.right.action" data-path="rocker.right.action" aria-labelledby="rocker-right rocker-right-action"></select></label>
         </div>
         <div class="option">
           <label for="rocker.left.enabled" class="check"><input type="checkbox" id="rocker.left.enabled" data-path="rocker.left.enabled"> <span id="rocker-left">左ボタンを押しながら右クリック</span></label>
-          <label for="rocker.left.action"><span id="rocker-left-action">動作</span> <select id="rocker.left.action" data-path="rocker.left.action" aria-labelledby="rocker-left rocker-left-action"></select></label>
+          <label for="rocker.left.action"><span id="rocker-left-action">操作</span> <select id="rocker.left.action" data-path="rocker.left.action" aria-labelledby="rocker-left rocker-left-action"></select></label>
         </div>
       </div>
     </section>
@@ -108,40 +110,40 @@
           <label for="ui.label" class="check"><input type="checkbox" id="ui.label" data-path="ui.label"> <span>操作名を表示</span></label>
         </div>
         <div class="option">
-          <label for="ui.guide" class="check"><input type="checkbox" id="ui.guide" data-path="ui.guide"> <span>途中で止まると、続きの操作を表示</span></label>
+          <label for="ui.guide" class="check"><input type="checkbox" id="ui.guide" data-path="ui.guide"> <span>途中で動きを止めると、続けて描ける操作を表示</span></label>
         </div>
         <div class="option">
           <label for="language"><span>言語</span> <select id="language" data-path="language" aria-describedby="language-note"></select></label>
-          <p class="note" id="language-note">この画面と、ページ上の表示の言語です。「自動」は、Chromeの優先言語の一番上に合わせます。Chromeの拡張機能の一覧に出る説明は、ここでは変わりません。</p>
+          <p class="note" id="language-note">この拡張機能の画面と、ページの上に出る表示の言語です。「自動」では、Chromeの優先言語の一番上にある言語に合わせます。Chromeの拡張機能の一覧に出る説明文の言語は変わりません。</p>
         </div>
         <div class="option">
-          <label for="minLength"><span>方向と判定する長さ(ピクセル)</span> <input type="number" min="8" max="80" id="minLength" data-path="minLength"></label>
+          <label for="minLength"><span>方向と判定する移動距離(ピクセル)</span> <input type="number" min="8" max="80" id="minLength" data-path="minLength"></label>
         </div>
       </div>
     </section>
 
     <section>
       <h2 id="scrolling" tabindex="-1">スクロールの調整</h2>
-      <p class="note">オンにすると、ページのホイール操作をこの拡張機能が処理します。動きがおかしいサイトがあればオフにしてください。</p>
+      <p class="note">オンにすると、ホイールでのスクロールを、Chromeの代わりにこの拡張機能が行います。スクロールの動きがおかしいサイトがあるときは、オフにしてください。</p>
       <div class="options">
         <div class="option">
-          <label for="scroll.enabled" class="check"><input type="checkbox" id="scroll.enabled" data-path="scroll.enabled"> <span>調整する</span></label>
+          <label for="scroll.enabled" class="check"><input type="checkbox" id="scroll.enabled" data-path="scroll.enabled"> <span>スクロールを調整する</span></label>
           <label for="scroll.speed"><span>速度(倍)</span> <input type="number" min="0.2" max="5" step="0.1" id="scroll.speed" data-path="scroll.speed"></label>
           <label for="scroll.accel"><span>続けて回したときの加速(最大倍率)</span> <input type="number" min="1" max="5" step="0.1" id="scroll.accel" data-path="scroll.accel"></label>
-          <label for="scroll.smooth"><span>滑らかさ(ミリ秒)</span> <input type="number" min="0" max="600" step="10" id="scroll.smooth" data-path="scroll.smooth"></label>
+          <label for="scroll.smooth"><span>滑らかに動かす時間(ミリ秒)</span> <input type="number" min="0" max="600" step="10" id="scroll.smooth" data-path="scroll.smooth"></label>
         </div>
       </div>
     </section>
 
     <section>
       <h2 id="disabled-sites" tabindex="-1">無効にするサイト</h2>
-      <p id="blocked-note" class="note">1行に1つ、example.comのように書きます。サブドメインも含みます。</p>
+      <p id="blocked-note" class="note">この拡張機能を使わないサイトを、1行に1つずつ、example.comのように書きます。サブドメインでも使わなくなります。</p>
       <textarea id="blocked" rows="5" aria-labelledby="disabled-sites" aria-describedby="blocked-note" spellcheck="false"></textarea>
     </section>
 
     <section>
       <h2 id="cursor-image" tabindex="-1">カーソル画像</h2>
-      <p class="note">リンクや入力欄など、ページがカーソルを決めている場所では変わりません。画像の読み込みを制限しているサイトでも変わりません。</p>
+      <p class="note">カーソルは、リンクや入力欄など、ページが形を指定している場所では変わりません。画像の読み込みを制限しているサイトでも変わりません。</p>
       <div class="options">
         <div class="option">
           <label for="cursor.enabled" class="check"><input type="checkbox" id="cursor.enabled" data-path="cursor.enabled"> <span>カーソル画像を使う</span></label>
@@ -164,20 +166,24 @@
   </main>
 
   <dialog id="editor" aria-labelledby="editor-title">
-    <form method="dialog">
-      <h1 id="editor-title">方向を決める</h1>
-      <div id="pad">ここを左右どちらかのボタンで押しながら動かしてください</div>
+    <form method="dialog" novalidate>
+      <h1 id="editor-title"></h1>
+      <div id="action-field">
+        <label for="action">操作</label>
+        <select id="action" autocomplete="off" aria-describedby="dir-note" required></select>
+      </div>
+      <div id="pad">ここで左右どちらかのボタンを押したまま、マウスを動かしてください</div>
       <div class="arrows">
         <button type="button" data-dir="L" aria-label="左を追加">←</button>
         <button type="button" data-dir="R" aria-label="右を追加">→</button>
         <button type="button" data-dir="U" aria-label="上を追加">↑</button>
         <button type="button" data-dir="D" aria-label="下を追加">↓</button>
-        <button type="button" id="dir-clear">消す</button>
+        <button type="button" id="dir-clear">すべて消す</button>
       </div>
       <output id="dir-out"></output>
       <p id="dir-note" role="status"></p>
       <div class="actions">
-        <button value="cancel">やめる</button>
+        <button type="button" value="cancel">キャンセル</button>
         <button value="ok" id="dir-ok" class="primary">決定</button>
       </div>
     </form>
@@ -185,9 +191,9 @@
   <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-note">
     <form method="dialog">
       <h1 id="reset-title">初期設定に戻しますか?</h1>
-      <p id="reset-note">すべての設定が初期設定に戻ります。「元に戻す」ボタンで取り消せますが、ほかの設定を変えるか、この画面を閉じるか再読み込みすると、取り消せなくなります。</p>
+      <p id="reset-note">すべての設定が初期設定に戻ります。「元に戻す」ボタンで取り消せますが、ほかの設定を変えたり、この画面を閉じたり、再読み込みしたりすると、取り消せなくなります。</p>
       <div class="actions">
-        <button value="cancel" autofocus>やめる</button>
+        <button value="cancel" autofocus>キャンセル</button>
         <button value="ok" class="danger">初期設定に戻す</button>
       </div>
     </form>

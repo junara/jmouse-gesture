@@ -12,7 +12,7 @@ async function request(msg) {
 // null: no script on the page / '': a page without a site name, such as a local file
 async function siteOf(tab) {
   const info = await chrome.tabs.sendMessage(tab.id, { type: 'info' }, { frameId: 0 }).catch(() => null);
-  return info && MG.normalizeSite(new URL(info.url).hostname);
+  return info && MG.normalizeSite(info.host);
 }
 
 function show(site, { blockedSites }) {

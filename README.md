@@ -19,7 +19,7 @@
 
 割り当ては、設定の一覧の左端のチェックを外すと、消さずに止められます。止めた割り当ては、割り当てていないときと同じ扱いになります。チェックを付けると、また使えます。
 
-設定の右ボタンのドラッグの一覧は、動作の名前、方向(「下、右」や「↓→」)、対象サイトの文字で探せます。まだ割り当てていない操作も、名前で探すと表の下に出て、そこから方向を決めて追加できます。割り当てを削除したとき、初期設定に戻したとき、設定をファイルから読み込んだときは、「元に戻す」ボタンかCtrl+Z(MacではCmd+Z)で取り消せます。取り消せるのは最後の1回だけです。ほかの設定を変えるか、設定画面を閉じるか再読み込みすると、取り消せなくなります。文字の入力欄の中では、Ctrl+Zは、Chromeの機能で文字の入力を取り消します。
+設定の右ボタンのドラッグの一覧は、操作の名前、方向(「下、右」や「↓→」)、対象サイトの文字で探せます。「表示する割り当て」で、使っているものだけや、「タブ」「スクロール」など1種類の操作だけに絞り込めます。まだ割り当てていない操作も、名前で探すか操作の種類で絞り込むと表の下に出て、そこから方向を決めて追加できます。「ジェスチャーを追加」を押すと、操作と方向を選んで追加できます。割り当てを削除したとき、初期設定に戻したとき、設定をファイルから読み込んだときは、「元に戻す」ボタンかCtrl+Z(MacではCmd+Z)で取り消せます。取り消せるのは最後の1回だけです。ほかの設定を変えるか、設定画面を閉じるか再読み込みすると、取り消せなくなります。文字の入力欄の中では、Ctrl+Zは、Chromeの機能で文字の入力を取り消します。
 
 右ボタンを押したまま動かし、途中で0.5秒ほど止まると、そこから続けて描ける操作の一覧が出ます。設定の「表示と感度」で、出さないようにもできます。
 
@@ -90,7 +90,7 @@ When installed this way, the extension is not updated automatically. To update i
 
 If you use another mouse gesture extension, disable it first. Click the toolbar icon to get a checkbox that turns the extension off on the current site only, and a button that opens the settings. You can also right-click the icon and choose "Options" to open the settings.
 
-The interface is in Japanese if Japanese is at the top of Chrome's preferred languages (`chrome://settings/languages`), and in English otherwise. The description in the extension list is in Japanese or English, following Chrome's display language.
+You can choose the interface language under "Language" in the settings: Japanese, English, Simplified Chinese, Spanish, German, French, or Brazilian Portuguese. The initial "Automatic" follows the language at the top of Chrome's preferred languages (`chrome://settings/languages`). If that is another language or Traditional Chinese, the interface is in English. The translations other than Japanese and English were made by AI and have not been checked by native speakers. The description in the extension list does not follow this setting. It appears in the same seven languages, following Chrome's display language.
 
 To stop using an assigned action without deleting it, clear the checkbox at the left of its row in the settings. It is then treated as if it were not assigned. Select the checkbox to use it again.
 
@@ -141,7 +141,8 @@ For the five actions that close many tabs or windows at once ("Close all tabs to
 | `extension/background.js` | Tab and window actions, saving settings |
 | `extension/options.*` | Settings page |
 | `extension/popup.*` | Panel opened from the toolbar icon |
-| `extension/_locales/` | Description shown in the extension list and toolbar text (Japanese and English) |
+| `extension/options-text.js` | Text of the settings page (seven languages) |
+| `extension/_locales/` | Description shown in the extension list and toolbar text (seven languages) |
 
 ### License
 
